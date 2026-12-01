@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "releaseId": "c6b918beadbee7c6f0fdf5df7450a29f5909bcf9abb797d788b07c01a726435c",
+  "purchaseMode": "merchant-site",
+  "files": [
+    {
+      "path": "index.html",
+      "sha256": "210b799f0739469873f4c46ae6a578ac9f11048bef8c284d1fb57b30fcc851d7"
+    },
+    {
+      "path": "profile-social.js",
+      "sha256": "1bf50f8a3d934a412eea9a0c3b46cf20485c12cef67678592d76d1af9b014fa2"
+    },
+    {
+      "path": "app-install-ads.js",
+      "sha256": "182a8092dac16852ad31e3b8616bbc48843388b80d244b7b92e054c56d9cc6ca"
+    },
+    {
+      "path": "app-install-ads.css",
+      "sha256": "994511f02f9782713f3e551c6ca347bca0a94a61a25ab34b26741555a1c2d3ae"
+    },
+    {
+      "path": "app-install-ads.json",
+      "sha256": "c06d38600756871aa841841658e09368647ebebc96c4464ee2f323110654b34d"
+    },
+    {
+      "path": "policies.html",
+      "sha256": "09047238559fedacb0d2a415bf0dc2aa1403345c879ae2439d7b385734e3a6bc"
+    },
+    {
+      "path": "policies.js",
+      "sha256": "38c4fd54a9a2cb16941c627e6b2f9ca5a8aec94c18677f801091a174d3c94e5b"
+    },
+    {
+      "path": "wish-public-config.json",
+      "sha256": "bf9ee2177fc62666321350fa56587c164e36616e4c3bb1de820ac0277072263b"
+    },
+    {
+      "path": "wish-welcome.mp4",
+      "sha256": "d49d5d5051a78fd787cb3919368f11d3224d6464259ee0d9e5fccfedcbb7b809"
+    },
+    {
+      "path": "wish-welcome-poster.jpg",
+      "sha256": "f6448827542d9fdbf95d1f5a793fef11a164bf440ec75b62519c9551f4c5b8e1"
+    }
+  ]
+}
