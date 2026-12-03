@@ -89,7 +89,7 @@ section{display:none;padding-bottom:88px}section.active{display:block}.feedpost{
 .affiliate-editor button:disabled{opacity:.45;cursor:not-allowed}
 .affiliate-prior-note{font-size:11px;line-height:1.8;color:#ffdf9a;margin:9px 0}
 .affiliate-market{margin-top:12px;padding:12px;border-radius:13px;border:1px dashed #43606a;background:#101e2b}
-.affiliate-market p{color:#a9becf;font-size:11px;line-height:1.8;margin:8px 0 0}.affiliate-ref-product{outline:2px solid #ff4e87;outline-offset:2px}
+.affiliate-market p{color:#a9becf;font-size:11px;line-height:1.8;margin:8px 0 0}.affiliate-ref-product,.wish-associated-product{outline:2px solid #ff4e87;outline-offset:2px}
 
 /* WISH merchant-only analytics, loaded via owner-scoped Supabase RPC. */
 .merchant-stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
@@ -291,6 +291,7 @@ section{display:none;padding-bottom:88px}section.active{display:block}.feedpost{
   <div class="row"><button type="button" class="btn secondary small" onclick="loadMarketProducts()">↻ تحديث المنتجات</button></div>
   <div class="wish-cart-actions"><button type="button" class="btn secondary" onclick="openPage('cart')">🧪 سلة اختبار الطلبات الداخلية (<span id="wishCartCountMarket">0</span>)</button></div>
   <p class="market-status" id="marketStatus" aria-live="polite">جار التحقق من المتجر...</p>
+  <p class="market-status" id="wishMarketLinkStatus" aria-live="polite" hidden></p>
   <div id="marketProducts"></div>
 </div></section>
 
@@ -742,8 +743,14 @@ let wishWishesAuthUnavailable=false;
 let wishIntentEditIndex=null;
 let wishIntentDraftOwnerKey='guest';
 let wishMerchantProduct=null;
+let currentProductId=null;
+let wishMarketLinkTarget=null;
 function wishListStorageKey(uid){
  return WISH_LIST_KEY_PREFIX+(uid?'account:'+encodeURIComponent(uid):'guest');
+}
+function wishStoredProductId(value){
+ const id=typeof value==='string'?value.trim():'';
+ return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)?id.toLowerCase():null;
 }
 function wishValidTiming(value){
  if(Object.prototype.hasOwnProperty.call(WISH_PURCHASE_TIMINGS,value))return value;
@@ -761,13 +768,21 @@ function wishNormalizeRecord(item){
  const product=item.product.trim();
  if(!product||product.length>180)return null;
  if(item.type!=='أتمناها'&&item.type!=='ناوي أشتريها')return null;
- if(item.type==='أتمناها')return{product,type:item.type,budget:null,purchaseTiming:null};
- return{
+ const record=item.type==='أتمناها'
+  ?{product,type:item.type,budget:null,purchaseTiming:null}
+  :{
   product,
   type:item.type,
   budget:wishStoredBudget(item.budget),
   purchaseTiming:wishValidTiming(item.purchaseTiming??item.when)||'undecided'
  };
+ const productId=wishStoredProductId(item.productId??item.product_id);
+ if(productId)record.productId=productId;
+ return record;
+}
+function wishSameProduct(first,second){
+ const firstId=wishStoredProductId(first?.productId),secondId=wishStoredProductId(second?.productId);
+ return firstId||secondId?!!firstId&&firstId===secondId:first?.product===second?.product;
 }
 function wishReadRecordsForKey(key){
  try{
@@ -789,7 +804,7 @@ function wishReadRecords(uid){
 function wishMergeRecords(first,second){
  const merged=[];
  for(const item of [...first].reverse().concat([...second].reverse())){
-  const existing=merged.findIndex(w=>w.product===item.product);
+  const existing=merged.findIndex(w=>wishSameProduct(w,item));
   if(existing>=0)merged.splice(existing,1);
   merged.unshift(item);
  }
@@ -820,8 +835,14 @@ function wishLocalWishesAuthChanged(session){
  const uid=session?.user?.id||null;
  if(uid!==wishesOwnerUid){
   if(document.getElementById('modal')?.classList.contains('show'))closeModal();
+   wishMarketLinkTarget=null;
+   currentProduct=null;
+   currentProductId=null;
+   wishMerchantProduct=null;
   wishesOwnerUid=uid;
   wishes=wishReadRecords(uid);
+   renderWishMarketLinkStatus();
+   if(document.getElementById('market')?.classList.contains('active'))renderMarketProducts();
  }
  if(!wishAuthBootstrapped)return;
  wishWishesAuthUnavailable=false;
@@ -1989,7 +2010,7 @@ function openPage(id,options={}){
  if(id==='seller')document.getElementById('nav-profile').classList.add('active');
  if(id==='create')populateSellerVideoSelect();
   if(id==='feed'&&wishAuthClient&&!options.skipFeedRefresh)loadCloudVideos();
- if(id==='market')loadMarketProducts();
+  if(id==='market'&&!options.skipMarketLoad)loadMarketProducts();
  if(id==='cart'){renderWishDemoCart();if(!marketProducts.length)loadMarketProducts()}
  if(id==='profile'){loadWishAffiliateStats();loadWishDemoOrders();loadWishInterestMine();if(!document.getElementById('wishFeedbackAdminCard').hidden)loadWishFeedbackAdmin();if(!document.getElementById('wishBlockedUsersCard').hidden)loadWishBlockedUsers();if(!document.getElementById('wishModerationAdminCard').hidden)loadWishModerationReports()}
  window.scrollTo({top:0,behavior:'instant'});
@@ -2005,6 +2026,111 @@ function wishAvailableProductRow(row,productId){
   &&typeof item.name==='string'&&!!item.name.trim()&&Number.isFinite(price)&&price>0&&price<=1000000
   ?{...item,price}:null;
 }
+async function showWishStore(index){
+ if(!wishAuthBootstrapped||wishWishesAuthUnavailable){showToast('جار التحقق من الحساب. حاول مجددًا بعد اكتماله.');return false}
+ const wish=wishes[index];
+ if(!wish)return false;
+ const productId=wishStoredProductId(wish.productId);
+ if(!productId)return beginWishProductLink(index);
+ if(!wishAuthClient){showToast('تعذر الاتصال بمنتجات السوق.');return false}
+ const ownerKey=wishListStorageKey(wishesOwnerUid);
+ try{
+  const {data,error}=await wishAuthClient.from('wish_products')
+   .select('id,name,description,price,kind,is_published,purchase_url')
+   .eq('id',productId).eq('kind','own').eq('is_published',true).maybeSingle();
+  if(ownerKey!==wishListStorageKey(wishesOwnerUid)||wishes[index]!==wish)return false;
+  if(error)throw error;
+  const published=wishAvailableProductRow(data,productId);
+  if(!published){
+   showToast('المنتج غير منشور أو لم يعد متاحًا. لم نعرض متجرًا؛ يمكنك اختيار منتج آخر من السوق.');
+   return false;
+  }
+  marketProducts=[published];
+  const search=document.getElementById('marketSearch');
+  if(search)search.value='';
+  openPage('market',{skipMarketLoad:true});
+  renderMarketProducts();
+  updateWishMarketOrderControls();
+  marketMessage('المنتج المرتبط بهذه الأمنية — تحققنا منه بمعرّفه وأنه منشور.');
+  const card=Array.from(document.querySelectorAll('#marketProducts .market-product'))
+   .find(element=>element.dataset.productId===productId);
+  card?.classList.add('wish-associated-product');
+  card?.scrollIntoView({block:'center',behavior:'smooth'});
+  return true;
+ }catch(error){
+  if(ownerKey!==wishListStorageKey(wishesOwnerUid))return false;
+  showToast('تعذر التحقق من نشر المنتج الآن. لم نعرض رابط شراء.');
+  marketMessage('تعذر التحقق من المنتج المرتبط. أعد المحاولة لاحقًا.');
+  return false;
+ }
+}
+function renderWishMarketLinkStatus(){
+ const status=document.getElementById('wishMarketLinkStatus');
+ if(!status)return;
+ const target=wishMarketLinkTarget;
+ if(!target){status.hidden=true;status.textContent='';return}
+ if(!wishAuthBootstrapped||wishWishesAuthUnavailable
+    ||target.ownerKey!==wishListStorageKey(wishesOwnerUid)||wishes[target.index]!==target.wish){
+  wishMarketLinkTarget=null;status.hidden=true;status.textContent='';return;
+ }
+ status.hidden=false;
+ status.innerHTML='اختر منتجًا منشورًا لربطه بأمنية «'+escapeHtml(wishes[target.index].product)+'». لن نطابق بالاسم تلقائيًا. <button type="button" class="btn small secondary" onclick="cancelWishProductLink()">إلغاء اختيار المنتج</button>';
+}
+function beginWishProductLink(index){
+ if(!wishAuthBootstrapped||wishWishesAuthUnavailable){showToast('جار التحقق من الحساب. حاول مجددًا بعد اكتماله.');return false}
+ if(!Number.isInteger(index)||!wishes[index])return false;
+ wishMarketLinkTarget={index,wish:wishes[index],ownerKey:wishListStorageKey(wishesOwnerUid)};
+ const search=document.getElementById('marketSearch');
+ if(search)search.value='';
+ openPage('market');
+ renderWishMarketLinkStatus();
+ return true;
+}
+function cancelWishProductLink(){
+ wishMarketLinkTarget=null;
+ renderWishMarketLinkStatus();
+ renderMarketProducts();
+ openPage('wishes');
+ return true;
+}
+function linkWishProductFromMarket(productId){
+ const target=wishMarketLinkTarget;
+ if(!target||target.ownerKey!==wishListStorageKey(wishesOwnerUid)
+    ||!wishAuthBootstrapped||wishWishesAuthUnavailable||wishes[target.index]!==target.wish){
+  wishMarketLinkTarget=null;
+  renderWishMarketLinkStatus();
+   renderMarketProducts();
+   showToast('تغيّر الحساب أو قائمة الأمنيات. ابدأ اختيار المنتج من جديد.');
+  return false;
+ }
+ const wish=wishes[target.index];
+ const item=marketProducts.find(product=>product.id===productId);
+ const validId=wishStoredProductId(productId);
+ if(!wish||!validId||!item||item.is_published===false||item.kind==='supplier'
+   ||typeof item.name!=='string'||!item.name.trim()){
+  showToast('اختر منتجًا منشورًا ظاهرًا في السوق.');
+  return false;
+ }
+ if(wishes.some((entry,index)=>index!==target.index&&wishStoredProductId(entry.productId)===validId)){
+  showToast('هذا المنتج مرتبط بأمنية أخرى في قائمتك.');
+  return false;
+ }
+ const next=[...wishes];
+ next[target.index]={...wish,product:item.name,productId:validId};
+ if(!wishPersistRecords(next,wishesOwnerUid)){
+  showToast('تعذر حفظ ربط المنتج على هذا الجهاز.');
+  return false;
+ }
+ if(target.ownerKey!==wishListStorageKey(wishesOwnerUid))return false;
+ wishes=next;
+ wishMarketLinkTarget=null;
+ renderWishMarketLinkStatus();
+ renderWishes();
+ renderMarketProducts();
+ showToast('تم ربط الأمنية بمعرّف المنتج المختار.');
+ openPage('wishes');
+ return true;
+}
 function hideWishProductAction(post){
  post.productAvailable=false;post.product=null;post.linkedProduct=null;
  const article=Array.from(document.querySelectorAll('#posts .feedpost'))
@@ -2017,6 +2143,7 @@ function hideWishProductAction(post){
 async function openWish(id){
  const post=posts.find(item=>item.id===id);
  if(!post?.product)return;
+ currentProductId=null;
  if(post.cloud){
   if(!post.productAvailable||!wishVideoUuid(post.product_id)||!wishAuthClient)return;
   try{
@@ -2032,6 +2159,7 @@ async function openWish(id){
    }
    post.linkedProduct=latest;
    post.product=latest.name;
+    currentProductId=latest.id;
     const query=new URLSearchParams(window.location.search);
     const referralProduct=query.get('wish_product');
     const referralCode=query.get('wish_ref');
@@ -2114,11 +2242,17 @@ function saveWish(type){
    return false;
   }
  }
- const next=[...wishes];
- const index=next.findIndex(item=>item.product===product);
- const record={product,type,budget,purchaseTiming};
- if(index>=0)next[index]=record;
- else next.unshift(record);
+  const next=[...wishes];
+  const record={product,type,budget,purchaseTiming};
+  const productId=wishStoredProductId(currentProductId);
+  if(productId)record.productId=productId;
+  const editIndex=Number.isInteger(wishIntentEditIndex)&&next[wishIntentEditIndex]?wishIntentEditIndex:-1;
+  const index=editIndex>=0?editIndex:next.findIndex(item=>wishSameProduct(item,record));
+  if(index>=0){
+   const previous=next[index];
+   if(!record.productId&&previous.productId)record.productId=previous.productId;
+   next[index]={...previous,...record};
+  }else next.unshift(record);
  if(!wishPersistRecords(next)){
   wishIntentError('لم تُحفظ الأمنية على هذا الجهاز. تحقق من مساحة التخزين وحاول مجددًا.');
   return false;
@@ -2132,6 +2266,7 @@ function saveWish(type){
 function showIntent(editIndex=wishIntentEditIndex){
  const existing=Number.isInteger(editIndex)?wishes[editIndex]:null;
  wishIntentEditIndex=existing?editIndex:null;
+ if(existing)currentProductId=wishStoredProductId(existing.productId);
  wishIntentDraftOwnerKey=wishListStorageKey(wishesOwnerUid);
  const budget=existing?.type==='ناوي أشتريها'&&existing.budget!==null?String(existing.budget):'';
  const timing=existing?.type==='ناوي أشتريها'?existing.purchaseTiming:'undecided';
@@ -2150,6 +2285,7 @@ function editWishIntent(index){
  const item=wishes[index];
  if(!item||item.type!=='ناوي أشتريها')return;
  currentProduct=item.product;
+  currentProductId=wishStoredProductId(item.productId);
   wishMerchantProduct=null;
  wishIntentEditIndex=index;
  document.getElementById('modalTitle').textContent='💰 نية شراء '+item.product;
@@ -2175,7 +2311,11 @@ function renderWishes(){
   const intention=wish.type==='ناوي أشتريها';
   const budgetLabel=wish.budget===null?'لم تحدد':Number(wish.budget).toLocaleString('ar-SA',{maximumFractionDigits:2})+' ر.س';
   const timingLabel=intention?WISH_PURCHASE_TIMINGS[wish.purchaseTiming]||WISH_PURCHASE_TIMINGS.undecided:'';
-  return `<div class="card"><div class="item"><div class="itememoji">${emoji}</div><div class="itemdetail"><b>${escapeHtml(wish.product)}</b><small>${escapeHtml(wish.type)}</small>${intention?`<small>الميزانية: ${budgetLabel}</small><small>موعد الشراء: ${escapeHtml(timingLabel)}</small>`:''}</div></div><div class="row">${intention?`<button type="button" class="btn small secondary" onclick="editWishIntent(${index})">تعديل الميزانية والموعد</button>`:''}<button type="button" class="btn small secondary" onclick="removeWish(${index})">حذف</button><button type="button" class="btn small" onclick="showToast('لا يوجد متجر مربوط بعد — سنضيف العروض لاحقًا')">عرض المتاجر (قريبًا)</button></div></div>`;
+  const productId=wishStoredProductId(wish.productId);
+  const storeAction=productId
+   ?`<button type="button" class="btn small" onclick="showWishStore(${index})">عرض المتاجر</button><button type="button" class="btn small secondary" onclick="beginWishProductLink(${index})">تغيير المنتج</button>`
+   :`<button type="button" class="btn small" onclick="beginWishProductLink(${index})">اختيار المنتج من السوق</button>`;
+  return `<div class="card"><div class="item"><div class="itememoji">${emoji}</div><div class="itemdetail"><b>${escapeHtml(wish.product)}</b><small>${escapeHtml(wish.type)}</small>${intention?`<small>الميزانية: ${budgetLabel}</small><small>موعد الشراء: ${escapeHtml(timingLabel)}</small>`:''}</div></div><div class="row">${intention?`<button type="button" class="btn small secondary" onclick="editWishIntent(${index})">تعديل الميزانية والموعد</button>`:''}<button type="button" class="btn small secondary" onclick="removeWish(${index})">حذف</button>${storeAction}</div></div>`;
  }).join('');
 }
 function marketMessage(message){const el=document.getElementById('marketStatus');if(el)el.textContent=message}
@@ -2218,16 +2358,20 @@ function renderMarketProducts(){
  const el=document.getElementById('marketProducts');if(!el)return;
  const query=normalizeMarketSearchText(document.getElementById('marketSearch')?.value||'');
  const filtered=marketProducts.map((p,i)=>({...p,_index:i})).filter(p=>!query||normalizeMarketSearchText(p.name+' '+p.description).includes(query));
+ renderWishMarketLinkStatus();
  if(!filtered.length){el.innerHTML='<div class="seller-empty">'+(query?'ما لقينا منتجات منشورة تطابق بحثك.':'ما فيه منتجات منشورة للعامة للحين. التاجر يقدر ينشر منتجًا من صفحة «ابدأ تجارتك».')+'</div>';return}
  el.innerHTML=filtered.map(p=>{
   const productId=escapeHtml(p.id);
    const merchantPurchase=wishMerchantPurchaseMarkup(p);
+  const wishLinkAction=wishMarketLinkTarget
+   &&wishMarketLinkTarget.ownerKey===wishListStorageKey(wishesOwnerUid)
+   ?`<button type="button" class="btn small secondary wish-link-to-this" data-product-id="${productId}" onclick="linkWishProductFromMarket(this.dataset.productId)">ربط هذه الأمنية بهذا المنتج</button>`:'';
   const inWishDemo=`<details class="market-demo-flow"><summary>🧪 طلب داخلي للاختبار فقط — ليس شراءً</summary><p>هذا المسار يرسل طلبًا تجريبيًا داخل WISH لصاحب المتجر. لا يفتح موقع التاجر ولا يجمع عنوانًا ولا ينفّذ دفعًا أو شحنًا أو توصيلًا.</p><button type="button" class="btn secondary small" style="margin-top:8px" data-product-id="${productId}" onclick="addWishDemoCartItem(this.dataset.productId)" ${wishDemoCartIds.includes(p.id)?'disabled':''}>${wishDemoCartIds.includes(p.id)?'✅ موجود بسلة الاختبار':'➕ أضف إلى سلة الاختبار'}</button><button type="button" class="wish-demo-order-btn" data-product-id="${productId}" onclick="createWishDemoOrder(this.dataset.productId,this)">إرسال طلب تجريبي فقط — دون دفع</button></details>`;
   const interestButton=`<button type="button" class="btn secondary small wish-interest-button" data-product-id="${productId}" aria-pressed="${wishInterestProducts.has(p.id)?'true':'false'}" onclick="toggleWishInterest(this.dataset.productId,this)">${wishInterestProducts.has(p.id)?'✅ سجلت اهتمامي — اضغط للإلغاء':'🔔 أعلمني عند توفر الشراء'}</button><p class="wish-interest-note">تسجيل اهتمام فقط؛ لا نرسل إشعارًا تلقائيًا حاليًا.</p>`;
   const affiliate=p.affiliate_enabled===true
    ?`<div class="affiliate-market"><b>🤝 التاجر يسمح بمشاركة هذا المنتج</b><p>يمكن للمستخدم المسجّل إنشاء رابط مشاركة تجريبي. تُسجّل الزيارة المؤهلة فقط؛ تأكيد البيع من التاجر غير متاح حاليًا، والزيارة ليست بيعًا أو عمولة مستحقة.</p><button type="button" class="btn small secondary" data-id="${productId}" onclick="createWishAffiliateLink(this.dataset.id)">🔗 سوّق هذا المنتج تجريبيًا</button></div>`
    :'';
-  return `<div class="market-product" data-product-id="${productId}"><h3>${escapeHtml(p.name)}</h3><div class="market-label">🌍 منتج نشره أحد تجار WISH</div><p class="market-desc">${escapeHtml(p.description||'بدون وصف إضافي')}</p><div class="market-actions"><div class="market-price">${Number(p.price).toLocaleString('ar-SA',{maximumFractionDigits:2})} ر.س</div><button type="button" class="btn market-wish" data-index="${p._index}" onclick="openMarketWish(Number(this.dataset.index))">❤️ أبيها</button></div>${merchantPurchase}${interestButton}${inWishDemo}${affiliate}</div>`;
+  return `<div class="market-product" data-product-id="${productId}"><h3>${escapeHtml(p.name)}</h3><div class="market-label">🌍 منتج نشره أحد تجار WISH</div><p class="market-desc">${escapeHtml(p.description||'بدون وصف إضافي')}</p><div class="market-actions"><div class="market-price">${Number(p.price).toLocaleString('ar-SA',{maximumFractionDigits:2})} ر.س</div><button type="button" class="btn market-wish" data-index="${p._index}" onclick="openMarketWish(Number(this.dataset.index))">❤️ أبيها</button>${wishLinkAction}</div>${merchantPurchase}${interestButton}${inWishDemo}${affiliate}</div>`;
  }).join('');
 }
 function normalizeMarketSearchText(value){
@@ -2417,6 +2561,7 @@ async function createWishAffiliateLink(productId){
 function openMarketWish(index){
  const item=marketProducts[index];if(!item)return;
  currentProduct=item.name;
+  currentProductId=wishStoredProductId(item.id);
  wishMerchantProduct=item;
  wishIntentEditIndex=null;
  wishIntentDraftOwnerKey=wishListStorageKey(wishesOwnerUid);

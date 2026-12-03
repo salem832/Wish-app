@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "releaseId": "c6b918beadbee7c6f0fdf5df7450a29f5909bcf9abb797d788b07c01a726435c",
+  "releaseId": "8eb39fc8f90962e9bef2f91abb965f55f76a174d8e04e99a56495ae8d97915ea",
   "purchaseMode": "merchant-site",
   "files": [
     {
       "path": "index.html",
-      "sha256": "210b799f0739469873f4c46ae6a578ac9f11048bef8c284d1fb57b30fcc851d7"
+      "sha256": "9b6bdd6c87b3ff1bfbfdf7280b4d55de44184efbfdfeac42ba2cff55e18dc0db"
     },
     {
       "path": "profile-social.js",
