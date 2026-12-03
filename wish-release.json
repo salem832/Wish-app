@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "releaseId": "8eb39fc8f90962e9bef2f91abb965f55f76a174d8e04e99a56495ae8d97915ea",
+  "releaseId": "d8d7f9f49bd72f69a730156a8d30b01f204d3a8029000b9c7ece89404de24eaf",
   "purchaseMode": "merchant-site",
   "files": [
     {
@@ -9,7 +9,7 @@
     },
     {
       "path": "profile-social.js",
-      "sha256": "1bf50f8a3d934a412eea9a0c3b46cf20485c12cef67678592d76d1af9b014fa2"
+      "sha256": "e35aa6d15cdf10afd092c1a1575e34727b8c8f805bfd76e907fc06c76d58efd5"
     },
     {
       "path": "app-install-ads.js",

@@ -92,6 +92,11 @@
     state.profile = null; state.followed.clear(); state.pending.clear();
     state.posts = []; state.ownPosts = []; state.stock.clear();
     bridge()?.externalPosts?.clear();
+    for (const id of ['wishPublicName', 'wishPublicBio', 'wishPublicAvatar']) {
+      const input = document.getElementById(id); if (input) input.value = '';
+    }
+    document.getElementById('wishPublicAvatarPreview')?.replaceChildren();
+    if (uid) status('wishPublicProfileStatus', 'جارٍ تحميل الملف العام...');
     for (const id of ['wishPublicSearchResults', 'wishFollowingPosts', 'wishOwnVideos', 'wishAuthorVideos', 'wishSharedContent', 'wishFollowers', 'wishFollowing']) {
       const el = document.getElementById(id); if (el) el.replaceChildren();
     }
@@ -116,7 +121,7 @@
       const row = Array.isArray(data) ? data[0] : data;
       if (!row || row.owner_id !== uid || row.viewer_id !== uid || typeof row.display_name !== 'string' ||
           row.display_name.trim().length < 2 || Array.from(row.display_name).length > 35 ||
-          typeof row.bio !== 'string' || Array.from(row.bio).length > 160 ||
+          typeof row.bio !== 'string' || Array.from(row.bio).length > 280 ||
           !Number.isSafeInteger(row.revision) || row.revision < 0) throw new Error('تعذر التحقق من الملف العام.');
       state.profile = row;
       document.getElementById('wishPublicName').value = row.display_name || '';
