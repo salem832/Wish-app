@@ -64,17 +64,7 @@
     const posts = document.getElementById('posts');
     if (posts && !posts.dataset.wishShareBound) {
       posts.dataset.wishShareBound = '1';
-      const observer = new MutationObserver(() => {
-        posts.querySelectorAll('.feedpost[data-post-id]').forEach(card => {
-          if (card.querySelector('.wish-share-link')) return;
-          const id = card.dataset.postId;
-          if (!uuid(id)) return;
-          const button = document.createElement('button');
-          button.className = 'wish-share-link'; button.type = 'button'; button.textContent = 'مشاركة';
-          button.onclick = () => shareVideo(id);
-          card.querySelector('.side')?.append(button);
-        });
-      });
+      const observer = new MutationObserver(addShareButtons);
       observer.observe(posts, { childList: true, subtree: true });
       addShareButtons();
     }
@@ -364,11 +354,17 @@
       }
     });
   }
-  function shareVideo(id) {
+  async function shareVideo(id) {
     if (!uuid(id)) return;
     const url = new URL('https://salem832.github.io/Wish-app/');
     url.searchParams.set('wish_video', id);
-    navigator.clipboard?.writeText(url.href).then(() => bridge()?.toast('تم نسخ رابط المقطع.')).catch(() => window.prompt('انسخ رابط المقطع', url.href));
+    try {
+      if (typeof navigator.clipboard?.writeText !== 'function') throw new Error('Clipboard unavailable');
+      await navigator.clipboard.writeText(url.href);
+      bridge()?.toast('تم نسخ رابط المقطع.');
+    } catch {
+      window.prompt('انسخ رابط المقطع', url.href);
+    }
   }
   function avatarUrl(path, owner) {
     if (!uuid(owner) || typeof path !== 'string' ||
@@ -379,8 +375,13 @@
     document.querySelectorAll('#posts .feedpost[data-post-id]').forEach(card => {
       if (card.querySelector('.wish-share-link')) return;
       const id = card.dataset.postId; if (!uuid(id)) return;
-      const button = document.createElement('button'); button.className = 'wish-share-link'; button.type = 'button'; button.textContent = 'مشاركة'; button.onclick = () => shareVideo(id);
-      card.querySelector('.side')?.append(button);
+      const button = card.querySelector('.side button[onclick="shareDemo()"]');
+      if (!button) return;
+      button.removeAttribute('onclick');
+      button.classList.add('wish-share-link');
+      button.type = 'button';
+      button.setAttribute('aria-label', 'مشاركة المقطع');
+      button.onclick = () => shareVideo(id);
     });
   }
   function openProfile() { install(); bridge()?.openPage('profile'); }
