@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
-  "releaseId": "386fae9706642e1286c3ce082ab1e0310f2bd8c73cd92f349db292d4eea833e9",
+  "releaseId": "0df6632dff310fddd1c3a14ac419d3802a13fc3727f9e5fcabd72163887d5bc8",
   "purchaseMode": "merchant-site",
   "files": [
     {
       "path": "index.html",
-      "sha256": "a388754f71c68b8cfdafc05147eb475c672f82f1321c245ff24c9d3f4a8d20c1"
+      "sha256": "7cc0786d6093ca958135f83ff17a2fde02de22571aee504f2a7797a54aebbba0"
     },
     {
       "path": "profile-social.js",
-      "sha256": "3ac406e9912d116a02974fffa57f1a2372d9c82ba885fded8d0f9da23d9c1014"
+      "sha256": "6626d155dc336991eff2eadcea7fb5adcda045d631087acc4743580ce15771fc"
     },
     {
       "path": "app-install-ads.js",

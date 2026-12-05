@@ -275,11 +275,13 @@ section{display:none;padding-bottom:88px}section.active{display:block}.feedpost{
 #wishFollowingPosts .feedpost,#wishOwnVideos .feedpost,#wishAuthorVideos .feedpost,#wishSharedContent .feedpost{height:auto;min-height:0;overflow:visible;padding:12px;margin:10px 0;border:1px solid #35435b;border-radius:14px;background:#121b2c}
 #wishFollowingPosts video,#wishOwnVideos video,#wishAuthorVideos video,#wishSharedContent video{display:block;width:100%;height:auto;max-height:min(52dvh,420px);object-fit:contain;background:#050711;border-radius:12px}
 .wish-video-safety-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.wish-video-safety-actions .btn{min-height:44px}
+.wish-connection{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;background:#182138;border-bottom:1px solid #3e4b68;font-size:14px}.wish-connection[hidden]{display:none}.wish-connection span{flex:1 1 200px}.wish-connection button{min-height:44px}.wish-connection button[hidden]{display:none}
 </style>
 <style>.modal{max-height:calc(100dvh - 16px);overflow-y:auto;overscroll-behavior:contain}</style>
 </head>
 <body><main class="app">
 <header><div class="brand">WISH <span>ويش</span></div><div class="tabs"><button class="active" onclick="openPage('feed')">لك</button><button onclick="openPage('wishes')">أمنياتي</button></div><div class="badge">نموذج تجريبي</div></header>
+<div id="wishConnectionNotice" class="wish-connection" hidden><span id="wishConnectionText" role="status" aria-live="polite"></span><button id="wishConnectionRetry" class="btn secondary small" type="button" onclick="retryWishConnection()" hidden>تحديث المحتوى</button><button id="wishConnectionDismiss" class="btn secondary small" type="button" onclick="dismissWishConnectionNotice()" hidden>إغلاق التنبيه</button></div>
 <section id="feed" class="active"><div class="cloud-feed-bar"><div id="wishCloudFeedStatus" class="cloud-feed-message" aria-live="polite">🎬 جار تحميل المقاطع المنشورة... ستظهر النماذج التوضيحية أسفلها.</div><div id="wishVideoInteractionStatus" class="wish-social-status" role="status" aria-live="polite"></div><button type="button" class="refresh-video" onclick="loadCloudVideos()">↻ تحديث المقاطع</button></div><div id="posts"></div></section>
 <section id="wishes"><div class="content"><div class="h1">❤️ أمنياتي</div><div class="sub">هنا تُحفظ المنتجات اللي تختار لها «أتمناها» أو «ناوي أشتريها».</div><div id="wishlist"></div></div></section>
 <section id="market"><div class="content">
@@ -743,6 +745,9 @@ let wishesOwnerUid=null;
 let wishes=[];
 let wishAuthBootstrapped=false;
 let wishWishesAuthUnavailable=false;
+let wishConnectionWasOffline=navigator.onLine===false;
+let wishConnectionNoticeKind=wishConnectionWasOffline?'offline':'';
+let wishConnectionNoticeVersion=0,wishConnectionRetryBusy=false;
 let wishIntentEditIndex=null;
 let wishIntentDraftOwnerKey='guest';
 let wishMerchantProduct=null;
@@ -2025,7 +2030,74 @@ function openPage(id,options={}){
  if(id==='profile'){loadWishAffiliateStats();loadWishDemoOrders();loadWishInterestMine();if(!document.getElementById('wishFeedbackAdminCard').hidden)loadWishFeedbackAdmin();if(!document.getElementById('wishBlockedUsersCard').hidden)loadWishBlockedUsers();if(!document.getElementById('wishModerationAdminCard').hidden)loadWishModerationReports()}
  window.scrollTo({top:0,behavior:'instant'});
  if(id==='feed')setupWishFeedAutoplay();
+ renderWishConnectionNotice();
 }
+function wishConnectionRetryPage(){
+ const id=document.querySelector('section.active')?.id;
+ return ['feed','market','wish-shared-video'].includes(id)?id:null;
+}
+function renderWishConnectionNotice(){
+ const notice=document.getElementById('wishConnectionNotice');
+ if(!notice)return;
+ const offline=navigator.onLine===false;
+ notice.hidden=!wishConnectionNoticeKind;
+ document.getElementById('wishConnectionText').textContent=offline
+  ?'الجهاز غير متصل بالإنترنت. قد يتعذر تحميل المقاطع أو تحديث المحتوى.'
+  :wishConnectionNoticeKind==='loading'?'جار تحديث المحتوى...'
+  :wishConnectionNoticeKind==='error'?'تعذر تحديث المحتوى. تحقق من الاتصال ثم أعد المحاولة.'
+  :'عاد اتصال الجهاز. يمكنك تحديث المحتوى للمحاولة من جديد.';
+ const retry=document.getElementById('wishConnectionRetry');
+ retry.hidden=offline||!wishConnectionRetryPage();
+ retry.disabled=wishConnectionRetryBusy;
+ document.getElementById('wishConnectionDismiss').hidden=offline||wishConnectionRetryBusy;
+}
+function wishConnectionChanged(){
+ const offline=navigator.onLine===false;
+ wishConnectionNoticeVersion++;
+ if(offline)wishConnectionNoticeKind='offline';
+ else if(wishConnectionWasOffline)wishConnectionNoticeKind='restored';
+ wishConnectionWasOffline=offline;
+ renderWishConnectionNotice();
+}
+function wishTransientReadError(error){
+ if(['42501','PGRST301','PGRST302'].includes(String(error?.code||'')))return false;
+ return error?.name==='TypeError'||Number(error?.status||error?.statusCode)>=500
+  ||/failed to fetch|network|load failed|timed?\s*out|connection.*(closed|reset|lost)/i.test(error?.message||'');
+}
+function wishConnectionReadFailed(error){
+ if(!wishTransientReadError(error))return;
+ wishConnectionNoticeKind=navigator.onLine===false?'offline':'error';
+ renderWishConnectionNotice();
+}
+function dismissWishConnectionNotice(){
+ if(navigator.onLine===false||wishConnectionRetryBusy)return;
+ wishConnectionNoticeVersion++;
+ wishConnectionNoticeKind='';
+ renderWishConnectionNotice();
+}
+async function retryWishConnection(){
+ if(wishConnectionRetryBusy)return false;
+ if(navigator.onLine===false){wishConnectionChanged();return false}
+ const page=wishConnectionRetryPage();
+ if(!page)return false;
+ if(!wishAuthClient){wishConnectionNoticeKind='error';renderWishConnectionNotice();return false}
+ const uid=wishFeedCurrentUserId,version=++wishConnectionNoticeVersion;
+ wishConnectionRetryBusy=true;wishConnectionNoticeKind='loading';renderWishConnectionNotice();
+ try{
+  // Retry reads only. Never replay uploads, posts, purchases or attribution writes.
+  const loaded=page==='feed'?await loadCloudVideos()
+   :page==='market'?await loadMarketProducts({skipAttribution:true})
+   :await window.WishPublicFeatures?.checkSharedRoute();
+  if(version!==wishConnectionNoticeVersion||uid!==wishFeedCurrentUserId||page!==wishConnectionRetryPage())return false;
+  wishConnectionNoticeKind=loaded===true?'':'error';
+  return loaded===true;
+ }catch(error){
+  if(version===wishConnectionNoticeVersion&&uid===wishFeedCurrentUserId)wishConnectionNoticeKind='error';
+  return false;
+ }finally{wishConnectionRetryBusy=false;renderWishConnectionNotice()}
+}
+window.addEventListener('offline',wishConnectionChanged);
+window.addEventListener('online',wishConnectionChanged);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopWishFeedPlayback();else if(document.getElementById('feed').classList.contains('active'))setupWishFeedAutoplay()});
 window.addEventListener('pagehide',stopWishFeedPlayback);
 function showToast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.classList.remove('show'),2800)}
@@ -2395,7 +2467,7 @@ function normalizeMarketSearchText(value){
   .trim()
   .toLocaleLowerCase('ar');
 }
-async function loadMarketProducts(){
+async function loadMarketProducts(options={}){
  const requestId=++marketRequestId;
  if(!wishAuthClient){marketMessage('تعذر الاتصال بالمنتجات المنشورة؛ تحقق من اتصال Supabase.');return false}
  marketMessage('⏳ جار جلب المنتجات المنشورة...');
@@ -2410,11 +2482,17 @@ async function loadMarketProducts(){
   renderMarketProducts();
   renderWishDemoCart();
   updateWishMarketOrderControls();
-  focusWishSharedProduct();
+  focusWishSharedProduct({skipAttribution:options.skipAttribution===true});
   marketMessage('🌍 '+marketProducts.length+' منتج منشور للعموم · أكمل الشراء في موقع التاجر عند توفر رابط المنتج.');
   return true;
  }catch(e){
   if(requestId!==marketRequestId)return false;
+  if(wishTransientReadError(e)){
+   wishConnectionReadFailed(e);
+   if(marketProducts.length)marketMessage('⚠️ تعذر تحديث السوق. نعرض آخر منتجات تم تحميلها؛ قد تكون تغيرت. تحقق من الاتصال ثم اضغط تحديث.');
+   else{document.getElementById('marketProducts')?.replaceChildren();marketMessage('⚠️ تعذر تحميل السوق. تحقق من الاتصال ثم اضغط تحديث.');}
+   return false;
+  }
   marketProducts=[];renderMarketProducts();marketMessage('⚠️ تعذر تحميل السوق. تأكد من إعداد عمود is_published وسياسات القراءة، ثم اضغط تحديث. '+(e?.message||''));
   return false;
  }
@@ -2425,7 +2503,7 @@ function wishAffiliateShareUrl(productId,linkCode){
  u.searchParams.set('wish_ref',linkCode);
  return u.toString();
 }
-function focusWishSharedProduct(){
+function focusWishSharedProduct(options={}){
  const q=new URLSearchParams(window.location.search);
  const productId=q.get('wish_product')||'';
  if(!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(productId))return;
@@ -2435,7 +2513,7 @@ function focusWishSharedProduct(){
  if(el){
    el.classList.add('affiliate-ref-product');
    setTimeout(()=>el.scrollIntoView({block:'center',behavior:'smooth'}),200);
-   logWishAffiliateLanding(productId);
+   if(options.skipAttribution!==true)logWishAffiliateLanding(productId);
  }
 }
 // Count only server-eligible authenticated visits. Never infer sales or payouts from a link open.
@@ -2695,6 +2773,7 @@ async function loadCloudVideos(){
  }catch(e){
   if(version!==cloudVideoLoadVersion)return false;
   const detail=[e?.code,e?.message].filter(Boolean).join(' · ');
+  wishConnectionReadFailed(e);
   cloudFeedMessage('⚠️ تعذر تحميل المقاطع من Supabase.'+(detail?' '+detail:' تحقق من صلاحيات SELECT على wish_videos ثم جرّب «تحديث المقاطع».'));
   return false;
  }
@@ -4911,7 +4990,7 @@ function goWishBetaFeedback(){
 
 document.getElementById('vfile').addEventListener('change',wishVideoSelectedFileChanged);
 wishVideoSelectedFileChanged();
-shopAuthChanged(null);initWishAuth();renderSellerProducts();populateSellerVideoSelect();renderWishCommissionCalculator();populateWishDemoProductSelect();initWishWelcome();
+shopAuthChanged(null);initWishAuth();renderSellerProducts();populateSellerVideoSelect();renderWishCommissionCalculator();populateWishDemoProductSelect();initWishWelcome();renderWishConnectionNotice();
 </script>
 <script>
 window.WISH_PUBLIC_BRIDGE={

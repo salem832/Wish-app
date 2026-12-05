@@ -493,9 +493,10 @@
     status('wishSharedStatus', 'جار تحميل المقطع...');
     if (!uuid(id)) { status('wishSharedStatus', 'رابط المقطع غير صالح.', true); bridge()?.openPage('wish-shared-video'); return; }
     const uid = bridge()?.uid, epoch = bridge()?.epoch, seq = ++state.ownSeq;
-     client()?.from('wish_videos').select('id,owner_id,caption,storage_path,created_at,product_id').eq('id', id).maybeSingle().then(async result => {
+     return client()?.from('wish_videos').select('id,owner_id,caption,storage_path,created_at,product_id').eq('id', id).maybeSingle().then(async result => {
       if (!sameSession(uid, epoch) || seq !== state.ownSeq) return;
-      if (result.error || !result.data) { status('wishSharedStatus', 'المقطع غير متاح.'); return; }
+      if (result.error) throw result.error;
+      if (!result.data) { status('wishSharedStatus', 'المقطع غير متاح.'); return false; }
       const row = result.data;
       if (state.blocked.has(row.owner_id)) { status('wishSharedStatus', 'المقطع غير متاح بسبب حظر الحساب.'); return; }
       const parts = String(row.storage_path || '').split('/');
@@ -535,8 +536,13 @@
       status('wishSharedStatus', 'المقطع متاح للمشاهدة.');
        await bridge()?.loadInteractions?.([row.id]);
       bridge()?.openPage('wish-shared-video');
+      return true;
      }).catch(error => {
-       if (sameSession(uid, epoch) && seq === state.ownSeq) status('wishSharedStatus', 'تعذر تحميل المقطع أو المنتج المرتبط: ' + (error.message || 'خطأ اتصال'), true);
+       if (sameSession(uid, epoch) && seq === state.ownSeq) {
+         status('wishSharedStatus', 'تعذر تحميل المقطع أو المنتج المرتبط: ' + (error.message || 'خطأ اتصال'), true);
+         window.wishConnectionReadFailed?.(error);
+       }
+       return false;
      });
   }
   window.WishPublicFeatures = { install, authChanged, loadProfile, saveProfile, searchAccounts, setFollow, loadFollowingFeed, loadOwnVideos, loadProductStocks, stockFor: id => state.stock.get(id) || null, addStockEditors, shareVideo, openProfile, openAuthor, back, onPageChange, checkSharedRoute, hideBlockedAuthor, syncBlockedAuthors, removeVideo: id => { state.ownPosts = state.ownPosts.filter(post => post.id !== id); document.querySelectorAll('.feedpost[data-post-id]').forEach(card => { if (card.dataset.postId === id) card.remove(); }); } };
