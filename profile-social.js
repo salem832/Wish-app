@@ -488,7 +488,7 @@
     const content = document.getElementById('wishSharedContent');
     content.querySelectorAll('video').forEach(video => video.pause());
     content.replaceChildren();
-    document.getElementById('wishOnboard')?.setAttribute('hidden', '');
+    window.dismissWishWelcome?.({ remember: false });
     bridge()?.openPage('wish-shared-video');
     status('wishSharedStatus', 'جار تحميل المقطع...');
     if (!uuid(id)) { status('wishSharedStatus', 'رابط المقطع غير صالح.', true); bridge()?.openPage('wish-shared-video'); return; }
