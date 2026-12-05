@@ -272,6 +272,9 @@ section{display:none;padding-bottom:88px}section.active{display:block}.feedpost{
 #wishIntentError{min-height:1.5em;color:#ffb4c6}
 .hintline a{color:var(--pink)}
  .wish-public-feature-card{margin:16px 0}.wish-public-feature-card article{padding:12px;margin:10px 0;border:1px solid #35435b;border-radius:14px;background:#121b2c}.wish-public-feature-card video{display:block;width:100%;max-height:420px;background:#050711;border-radius:12px}.wish-public-feature-card .error{color:#ffb4c6}
+#wishFollowingPosts .feedpost,#wishOwnVideos .feedpost,#wishAuthorVideos .feedpost,#wishSharedContent .feedpost{height:auto;min-height:0;overflow:visible;padding:12px;margin:10px 0;border:1px solid #35435b;border-radius:14px;background:#121b2c}
+#wishFollowingPosts video,#wishOwnVideos video,#wishAuthorVideos video,#wishSharedContent video{display:block;width:100%;height:auto;max-height:min(52dvh,420px);object-fit:contain;background:#050711;border-radius:12px}
+.wish-video-safety-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.wish-video-safety-actions .btn{min-height:44px}
 </style>
 <style>.modal{max-height:calc(100dvh - 16px);overflow-y:auto;overscroll-behavior:contain}</style>
 </head>
@@ -713,7 +716,7 @@ let cloudVideoLoadVersion=0, wishVideoUploading=false;
 let wishVideoProductSchemaReady=null;
 let wishVideoInteractionAuthEpoch=0,wishVideoInteractionRequestVersion=0;
 let wishVideoCommentsRequestVersion=0,wishVideoCommentsVideoId=null;
-let wishModerationAuthEpoch=0,wishModerationAdminRequest=0,wishModerationViewerId=null;
+let wishModerationAuthEpoch=0,wishModerationAdminRequest=0,wishModerationListRequest=0,wishModerationViewerId=null;
 let wishContentReportTarget=null,wishContentReportSending=false,wishContentReportReturnFocus=null;
 const wishVideoInteractionBusy=new Set();
 const wishVideoInteractionMessages=new Map();
@@ -910,10 +913,10 @@ function renderFeed(){
    ?`<video class="video" id="video-${p.id}" src="${escapeHtml(p.video)}" controls playsinline webkit-playsinline preload="metadata" ${mutedAttribute} onplay="syncVideoButton('${p.id}')" onpause="syncVideoButton('${p.id}')" onended="syncVideoButton('${p.id}')" onvolumechange="syncFeedVideoAudio('${p.id}')" onerror="videoFailed('${p.id}')"></video><button class="video-play" id="play-${p.id}" onclick="toggleVideo('${p.id}')" aria-label="تشغيل الفيديو">▶</button><button class="video-audio" id="audio-${p.id}" type="button" onclick="toggleFeedVideoAudio('${p.id}')" aria-label="${wishFeedAudioEnabled?'الصوت يعمل':'الصوت مكتوم'}" aria-pressed="${wishFeedAudioEnabled?'true':'false'}">${wishFeedAudioEnabled?'🔊':'🔇'}</button><div class="video-error" id="error-${p.id}"></div>`
     :`<div class="symbol">${p.emoji}</div>`}<span class="hint">${p.video?(p.cloud?'مقطع منشور في WISH':'معاينة على جوالك'):'مثال توضيحي · ليس فيديو حقيقيًا'}</span></div>${deleteActions}<div class="shadow"></div><div class="details"><div class="handle">${escapeHtml(p.name)}</div><div class="caption">${escapeHtml(p.caption)}</div>${productAvailable?`<div class="tags">🛍️ <b>${escapeHtml(productName)}</b></div>`:''}</div><div class="side">${socialActions}${productAvailable?`<button class="want" type="button" onclick="openWish(this.closest('.feedpost').dataset.postId)">أبيها</button><span class="label">المنتج</span>`:''}${moderationActions}<button onclick="shareDemo()">↗</button><span class="label">مشاركة</span></div></article>`;
  }).join('');
-  document.querySelectorAll('.wish-report-video').forEach(button=>button.addEventListener('click',()=>{
+  document.querySelectorAll('#posts .wish-report-video').forEach(button=>button.addEventListener('click',()=>{
    openWishContentReport('video',button.dataset.videoId);
   }));
-  document.querySelectorAll('.wish-block-video-user').forEach(button=>button.addEventListener('click',()=>{
+  document.querySelectorAll('#posts .wish-block-video-user').forEach(button=>button.addEventListener('click',()=>{
    blockWishUser(button.dataset.userId);
   }));
  if(document.getElementById('feed').classList.contains('active'))setupWishFeedAutoplay();
@@ -1438,7 +1441,7 @@ async function submitWishContentReport(event){
  }
 }
 async function loadWishBlockedUsers(){
- const uid=wishFeedCurrentUserId,epoch=wishModerationAuthEpoch;
+ const uid=wishFeedCurrentUserId,epoch=wishModerationAuthEpoch,request=++wishModerationListRequest;
  const list=document.getElementById('wishBlockedUsersList');
  if(!uid||!wishAuthClient){
   if(list)list.replaceChildren();
@@ -1449,8 +1452,10 @@ async function loadWishBlockedUsers(){
  try{
   const {data,error}=await wishAuthClient.rpc('wish_moderation_blocked_users_list');
   wishModerationAssertSession(uid,epoch);
+   if(request!==wishModerationListRequest)return false;
   if(error)throw error;
   if(!Array.isArray(data))throw new Error('أعاد Supabase قائمة حظر غير صالحة.');
+   window.WishPublicFeatures?.syncBlockedAuthors?.(data.map(row=>row.user_id),uid);
   list.replaceChildren();
   data.forEach(row=>{
    if(!wishVideoUuid(row.user_id))return;
@@ -1471,7 +1476,7 @@ async function loadWishBlockedUsers(){
    :'ما حظرت أي حساب حتى الآن.');
   return true;
  }catch(error){
-  if(epoch===wishModerationAuthEpoch&&uid===wishFeedCurrentUserId){
+  if(request===wishModerationListRequest&&epoch===wishModerationAuthEpoch&&uid===wishFeedCurrentUserId){
    wishModerationStatus('wishBlockedUsersStatus',wishModerationErrorText(error),true);
   }
   return false;
@@ -1504,6 +1509,8 @@ async function blockWishUser(userId){
   wishModerationAssertSession(uid,epoch);
   if(error)throw error;
   if(data!==true)throw new Error('لم يؤكد الخادم حفظ الحظر.');
+   wishModerationListRequest++;
+   window.WishPublicFeatures?.hideBlockedAuthor?.(userId,uid);
   const refreshed=await wishRefreshAfterBlockChange(uid,epoch);
   showToast(refreshed?'تم حظر الحساب وإخفاء محتواه من واجهتك.':'تم حفظ الحظر؛ تعذّر تحديث الخلاصة، حدّث المقاطع للتحقق.');
   return true;
@@ -1526,6 +1533,7 @@ async function blockWishCommentAuthor(commentId){
   wishModerationAssertSession(uid,epoch);
   if(error)throw error;
   if(data!==true)throw new Error('لم يؤكد الخادم حفظ الحظر.');
+   wishModerationListRequest++;
   const refreshed=await wishRefreshAfterBlockChange(uid,epoch);
   showToast(refreshed?'تم حظر صاحب التعليق وإخفاء محتواه من واجهتك.':'تم حفظ الحظر؛ تعذّر تحديث الخلاصة، حدّث المقاطع للتحقق.');
   return true;
@@ -1546,6 +1554,7 @@ async function unblockWishUser(userId){
   wishModerationAssertSession(uid,epoch);
   if(error)throw error;
   if(data!==true)throw new Error('لم يجد الخادم حظرًا محفوظًا لهذا الحساب.');
+  wishModerationListRequest++;
   const refreshed=await wishRefreshAfterBlockChange(uid,epoch);
   showToast(refreshed?'تم إلغاء الحظر وتحديث المحتوى المتاح.':'تم إلغاء الحظر؛ تعذّر تحديث الخلاصة الآن.');
   return true;
@@ -1559,6 +1568,7 @@ function wishModerationAuthChanged(session){
  if(uid!==wishModerationViewerId){
   wishModerationAuthEpoch++;
   wishModerationAdminRequest++;
+  wishModerationListRequest++;
   wishModerationViewerId=uid;
   document.getElementById('wishBlockedUsersCard').hidden=true;
   document.getElementById('wishBlockedUsersList').replaceChildren();

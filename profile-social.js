@@ -3,7 +3,7 @@
   const bridge = () => window.WISH_PUBLIC_BRIDGE;
   const state = {
     uid: null, epoch: -1, profile: null, searchSeq: 0, feedSeq: 0, ownSeq: 0,
-    followed: new Set(), pending: new Set(), posts: [], ownPosts: [], stock: new Map(),
+    followed: new Set(), pending: new Set(), blocked: new Set(), posts: [], ownPosts: [], stock: new Map(),
   };
   const uuid = value => bridge()?.isUuid(value) === true;
   const text = value => String(value || '');
@@ -79,7 +79,7 @@
       return;
     }
     state.uid = uid; state.epoch = bridge()?.epoch ?? -1;
-    state.profile = null; state.followed.clear(); state.pending.clear();
+    state.profile = null; state.followed.clear(); state.pending.clear(); state.blocked.clear();
     state.posts = []; state.ownPosts = []; state.stock.clear();
     bridge()?.externalPosts?.clear();
     for (const id of ['wishPublicName', 'wishPublicBio', 'wishPublicAvatar']) {
@@ -246,14 +246,15 @@
       if (!current(uid) || seq !== state.feedSeq) return;
       const rows = Array.isArray(data) ? data : [], safe = [];
       for (const row of rows) {
-        if (!uuid(row.id) || !uuid(row.owner_id) || row.owner_id === uid) continue;
+        if (!uuid(row.id) || !uuid(row.owner_id) || row.owner_id === uid || state.blocked.has(row.owner_id)) continue;
         const check = await client().from('wish_videos').select('id,owner_id,storage_path').eq('id', row.id).maybeSingle();
         if (!current(uid) || seq !== state.feedSeq) return;
         if (!check.error && check.data?.id === row.id && check.data.owner_id === row.owner_id && check.data.storage_path === row.storage_path) safe.push(row);
       }
-      state.posts = safe;
+      const visible = safe.filter(row => !state.blocked.has(row.owner_id));
+      state.posts = visible;
       const box = document.getElementById('wishFollowingPosts'); box.replaceChildren();
-      safe.forEach(row => {
+      visible.forEach(row => {
         const item = document.createElement('article');
          item.className = 'feedpost'; item.dataset.postId = row.id;
          const post = { ...row, cloud: true, video: client().storage.from('wish-videos').getPublicUrl(row.storage_path).data.publicUrl,
@@ -267,10 +268,10 @@
          const feedback = document.createElement('span'); feedback.className = 'wish-like-feedback'; feedback.setAttribute('role','status');
          const comments = document.createElement('button'); comments.className = 'wish-comments-button'; comments.type = 'button'; comments.innerHTML = '💬<span class="wish-social-count">—</span>'; comments.onclick = () => window.openWishVideoComments?.(row.id);
         const share = document.createElement('button'); share.type = 'button'; share.textContent = 'مشاركة'; share.onclick = () => shareVideo(row.id);
-         item.append(like, feedback, comments, share); box.append(item);
+          item.append(like, feedback, comments, share); appendVideoModerationActions(item, row); box.append(item);
       });
-       if (safe.length) await bridge()?.loadInteractions?.(safe.map(row => row.id));
-      status('wishFollowingStatus', safe.length ? 'تم تحميل أحدث المقاطع.' : 'لا توجد مقاطع متاحة الآن.');
+       if (visible.length) await bridge()?.loadInteractions?.(visible.map(row => row.id));
+      status('wishFollowingStatus', visible.length ? 'تم تحميل أحدث المقاطع.' : 'لا توجد مقاطع متاحة الآن.');
     } catch (error) { if (current(uid)) status('wishFollowingStatus', 'تعذر تحميل المقاطع: ' + (error.message || 'خطأ اتصال'), true); }
   }
   async function loadOwnVideos() {
@@ -384,6 +385,52 @@
       button.onclick = () => shareVideo(id);
     });
   }
+  function appendVideoModerationActions(card, post) {
+    const uid = bridge()?.uid, epoch = bridge()?.epoch;
+    if (!uuid(uid) || !uuid(post.id) || !uuid(post.owner_id) || post.owner_id === uid || state.blocked.has(post.owner_id)) return;
+    const controls = document.createElement('div'); controls.className = 'wish-video-safety-actions';
+    const report = document.createElement('button');
+    report.type = 'button'; report.className = 'btn small secondary wish-report-video';
+    report.dataset.videoId = post.id; report.textContent = '⚑ إبلاغ خاص';
+    report.setAttribute('aria-label', 'إبلاغ خاص عن الفيديو');
+    report.onclick = () => {
+      if (card.isConnected && sameSession(uid, epoch)) window.openWishContentReport?.('video', post.id);
+    };
+    const block = document.createElement('button');
+    block.type = 'button'; block.className = 'btn small secondary wish-block-video-user';
+    block.dataset.userId = post.owner_id; block.textContent = '🚫 حظر الحساب';
+    block.setAttribute('aria-label', 'حظر صاحب الفيديو');
+    block.onclick = () => {
+      if (card.isConnected && sameSession(uid, epoch)) void window.blockWishUser?.(post.owner_id);
+    };
+    controls.append(report, block); card.append(controls);
+  }
+  function hideBlockedAuthor(authorId, expectedUid) {
+    if (!current(expectedUid) || !uuid(authorId) || authorId === expectedUid) return;
+    state.blocked.add(authorId);
+    const removed = new Set();
+    for (const [id, post] of bridge()?.externalPosts || []) {
+      if (post.owner_id === authorId) { removed.add(id); bridge().externalPosts.delete(id); }
+    }
+    state.posts = state.posts.filter(post => post.owner_id !== authorId);
+    let sharedRemoved = false;
+    document.querySelectorAll('.feedpost[data-post-id]').forEach(card => {
+      if (!removed.has(card.dataset.postId)) return;
+      if (card.closest('#wishSharedContent')) sharedRemoved = true;
+      card.querySelectorAll('video').forEach(video => video.pause());
+      card.remove();
+    });
+    if (sharedRemoved) status('wishSharedStatus', 'تم حظر صاحب هذا المقطع. يمكنك إدارة الحظر من «حسابي».');
+    if (window.__wishPublicAuthorId === authorId) {
+      const follow = document.getElementById('wishFollowToggle'); if (follow) follow.hidden = true;
+      status('wishAuthorBio', 'تم حظر هذا الحساب وإخفاء مقاطعه.');
+    }
+  }
+  function syncBlockedAuthors(ids, expectedUid) {
+    if (!current(expectedUid)) return;
+    state.blocked.clear();
+    ids.forEach(id => hideBlockedAuthor(id, expectedUid));
+  }
   function openProfile() { install(); bridge()?.openPage('profile'); }
   async function openAuthor(id) {
     if (!uuid(id)) return;
@@ -399,7 +446,7 @@
       const avatar = avatarUrl(row?.avatar_path, id);
       if (avatar) { const image = document.createElement('img'); image.src = avatar; image.alt = 'صورة الحساب'; document.getElementById('wishAuthorName').before(image); }
       const button = document.getElementById('wishFollowToggle');
-      if (uid && uid !== id) {
+      if (uid && uid !== id && !state.blocked.has(id)) {
         const followResponse = await client().rpc('wish_author_follow_state', { p_author_ids: [id] });
         if (followResponse.error) throw followResponse.error;
         if (!current(uid)) return;
@@ -411,7 +458,7 @@
       if (uid && !current(uid)) return;
       if (result.error) throw result.error;
       const box = document.getElementById('wishAuthorVideos'); box.replaceChildren();
-      (result.data || []).filter(post => post.owner_id === id).forEach(post => {
+      (result.data || []).filter(post => post.owner_id === id && !state.blocked.has(id)).forEach(post => {
         const item = document.createElement('article'), video = document.createElement('video');
          item.className = 'feedpost'; item.dataset.postId = post.id;
          bridge()?.externalPosts?.set(post.id, { ...post, cloud: true, product: null, product_id: null, interactionReady: false, likeCount: null, commentCount: null, likedByMe: false });
@@ -421,7 +468,7 @@
          const like = document.createElement('button'); like.className='wish-like-button'; like.type='button'; like.setAttribute('aria-pressed','false'); like.innerHTML='♡<span class="wish-social-count">—</span>'; like.onclick=()=>window.toggleWishVideoLike?.(post.id);
          const comments = document.createElement('button'); comments.className='wish-comments-button'; comments.type='button'; comments.innerHTML='💬<span class="wish-social-count">—</span>'; comments.onclick=()=>window.openWishVideoComments?.(post.id);
         const share = document.createElement('button'); share.type = 'button'; share.textContent = 'مشاركة'; share.onclick = () => shareVideo(post.id);
-         item.append(video, caption, like, comments, share);
+          item.append(video, caption, like, comments, share); appendVideoModerationActions(item, post);
         if (uid && uid === id) { const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = 'حذف الفيديو'; remove.onclick = () => window.deleteWishCloudVideo?.(post.id); item.append(remove); }
         box.append(item);
       });
@@ -438,6 +485,9 @@
     const id = new URLSearchParams(location.search).get('wish_video');
     if (!id) return;
     install();
+    const content = document.getElementById('wishSharedContent');
+    content.querySelectorAll('video').forEach(video => video.pause());
+    content.replaceChildren();
     document.getElementById('wishOnboard')?.setAttribute('hidden', '');
     bridge()?.openPage('wish-shared-video');
     status('wishSharedStatus', 'جار تحميل المقطع...');
@@ -447,6 +497,7 @@
       if (!sameSession(uid, epoch) || seq !== state.ownSeq) return;
       if (result.error || !result.data) { status('wishSharedStatus', 'المقطع غير متاح.'); return; }
       const row = result.data;
+      if (state.blocked.has(row.owner_id)) { status('wishSharedStatus', 'المقطع غير متاح بسبب حظر الحساب.'); return; }
       const parts = String(row.storage_path || '').split('/');
       if (!uuid(row.owner_id) || parts.length !== 2 || parts[0] !== row.owner_id ||
           !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.mp4$/i.test(parts[1])) {
@@ -462,7 +513,7 @@
        const caption = document.createElement('p'); caption.textContent = row.caption || 'مقطع منشور'; card.append(video, caption);
        const like = document.createElement('button'); like.className='wish-like-button'; like.type='button'; like.setAttribute('aria-pressed','false'); like.innerHTML='♡<span class="wish-social-count">—</span>'; like.onclick=()=>window.toggleWishVideoLike?.(row.id);
        const comments = document.createElement('button'); comments.className='wish-comments-button'; comments.type='button'; comments.innerHTML='💬<span class="wish-social-count">—</span>'; comments.onclick=()=>window.openWishVideoComments?.(row.id);
-       card.append(like,comments); box.append(card);
+        card.append(like,comments); appendVideoModerationActions(card, row); box.append(card);
        if (uuid(row.product_id)) {
          const product = await bridge()?.loadPublishedProduct?.(row.product_id);
          if (!sameSession(uid, epoch) || seq !== state.ownSeq) return;
@@ -488,7 +539,7 @@
        if (sameSession(uid, epoch) && seq === state.ownSeq) status('wishSharedStatus', 'تعذر تحميل المقطع أو المنتج المرتبط: ' + (error.message || 'خطأ اتصال'), true);
      });
   }
-  window.WishPublicFeatures = { install, authChanged, loadProfile, saveProfile, searchAccounts, setFollow, loadFollowingFeed, loadOwnVideos, loadProductStocks, stockFor: id => state.stock.get(id) || null, addStockEditors, shareVideo, openProfile, openAuthor, back, onPageChange, checkSharedRoute, removeVideo: id => { state.ownPosts = state.ownPosts.filter(post => post.id !== id); document.querySelectorAll('.feedpost[data-post-id]').forEach(card => { if (card.dataset.postId === id) card.remove(); }); } };
+  window.WishPublicFeatures = { install, authChanged, loadProfile, saveProfile, searchAccounts, setFollow, loadFollowingFeed, loadOwnVideos, loadProductStocks, stockFor: id => state.stock.get(id) || null, addStockEditors, shareVideo, openProfile, openAuthor, back, onPageChange, checkSharedRoute, hideBlockedAuthor, syncBlockedAuthors, removeVideo: id => { state.ownPosts = state.ownPosts.filter(post => post.id !== id); document.querySelectorAll('.feedpost[data-post-id]').forEach(card => { if (card.dataset.postId === id) card.remove(); }); } };
   install();
   authChanged({ user: { id: bridge()?.uid } });
   document.getElementById('wishFollowingRefresh').click();
