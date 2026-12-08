@@ -861,7 +861,13 @@ function validMerchantUrl(value){
  if(!value||typeof value!=='string'||value.length>1500||/\s/.test(value))return false;
  try{
   const u=new URL(value);
-  return u.protocol==='https:'&&!u.username&&!u.password&&u.hostname.includes('.')&&u.hostname.length>=4;
+  if(u.protocol!=='https:'||u.username||u.password)return false;
+  // URL parsing alone accepts malformed DNS labels. Validate the ASCII/IDNA hostname,
+  // allowing one terminal root dot without rewriting the merchant's tracking URL.
+  const hostname=u.hostname.replace(/\.$/,'');
+  const labels=hostname.split('.');
+  return hostname.length>=4&&hostname.length<=253&&labels.length>=2&&labels.every(label=>
+   label.length>=1&&label.length<=63&&/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i.test(label));
  }catch(e){return false}
 }
 function wishMerchantPurchaseMarkup(item,placement='market'){
