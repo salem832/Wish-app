@@ -121,6 +121,7 @@
       if (imageUrl) { const image = document.createElement('img'); image.src = imageUrl; image.alt = 'صورة ملفك العام'; image.width = 72; image.height = 72; image.loading = 'lazy'; preview.append(image); }
       const name = document.getElementById('authDisplayName');
       if (name && row.display_name) name.textContent = row.display_name;
+      status('wishPublicProfileStatus', 'تم تحميل الملف العام.');
       return true;
     } catch (error) { if (current(uid)) status('wishPublicProfileStatus', 'تعذر تحميل الملف العام: ' + (error.message || 'خطأ اتصال'), true); return false; }
   }
