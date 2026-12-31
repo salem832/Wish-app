@@ -277,31 +277,31 @@ section{display:none;padding-bottom:88px}section.active{display:block}.feedpost{
 .wish-video-safety-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.wish-video-safety-actions .btn{min-height:44px}
 .wish-connection{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;background:#182138;border-bottom:1px solid #3e4b68;font-size:14px}.wish-connection[hidden]{display:none}.wish-connection span{flex:1 1 200px}.wish-connection button{min-height:44px}.wish-connection button[hidden]{display:none}
 </style>
-<style>.modal{max-height:calc(100dvh - 16px);overflow-y:auto;overscroll-behavior:contain}</style>
+<style>.modal{max-height:calc(100dvh - 16px);overflow-y:auto;overscroll-behavior:contain}[data-wish-internal-test]{display:none!important}</style>
 </head>
 <body><main class="app">
-<header><div class="brand">WISH <span>ويش</span></div><div class="tabs"><button class="active" onclick="openPage('feed')">لك</button><button onclick="openPage('wishes')">أمنياتي</button></div><div class="badge">نموذج تجريبي</div></header>
+<header><div class="brand">WISH <span>ويش</span></div><div class="tabs"><button class="active" onclick="openPage('feed')">لك</button><button onclick="openPage('wishes')">أمنياتي</button></div></header>
 <div id="wishConnectionNotice" class="wish-connection" hidden><span id="wishConnectionText" role="status" aria-live="polite"></span><button id="wishConnectionRetry" class="btn secondary small" type="button" onclick="retryWishConnection()" hidden>تحديث المحتوى</button><button id="wishConnectionDismiss" class="btn secondary small" type="button" onclick="dismissWishConnectionNotice()" hidden>إغلاق التنبيه</button></div>
-<section id="feed" class="active"><div class="cloud-feed-bar"><div id="wishCloudFeedStatus" class="cloud-feed-message" aria-live="polite">🎬 جار تحميل المقاطع المنشورة... ستظهر النماذج التوضيحية أسفلها.</div><div id="wishVideoInteractionStatus" class="wish-social-status" role="status" aria-live="polite"></div><button type="button" class="refresh-video" onclick="loadCloudVideos()">↻ تحديث المقاطع</button></div><div id="posts"></div></section>
+<section id="feed" class="active"><div class="cloud-feed-bar"><div id="wishCloudFeedStatus" class="cloud-feed-message" aria-live="polite">🎬 جار تحميل المقاطع المنشورة...</div><div id="wishVideoInteractionStatus" class="wish-social-status" role="status" aria-live="polite"></div><button type="button" class="refresh-video" onclick="loadCloudVideos()">↻ تحديث المقاطع</button></div><div id="posts"></div></section>
 <section id="wishes"><div class="content"><div class="h1">❤️ أمنياتي</div><div class="sub">هنا تُحفظ المنتجات اللي تختار لها «أتمناها» أو «ناوي أشتريها».</div><div id="wishlist"></div></div></section>
 <section id="market"><div class="content">
   <div class="h1">🛍️ سوق WISH</div>
   <div class="sub">تصفح منتجات التجار الذين اختاروا نشرها للعامة. المنتجات الخاصة لا تظهر هنا.</div>
   <div class="notice">🛍️ الشراء الفعلي يتم في موقع التاجر عبر رابط HTTPS لصفحة المنتج. يغادر المستخدم WISH لإتمام الدفع والشحن والتوصيل والاسترجاع مع التاجر؛ WISH لا يعالج هذه العمليات ولا يضمن التاجر أو العرض.</div>
-  <div class="notice">🧪 الطلبات داخل WISH اختبار منفصل فقط، بلا دفع أو شحن أو توصيل، ولا تُرسل لموقع التاجر. زيارات روابط الإحالة والنقرات ليست مبيعات. لا تُثبت المبيعات أو تستحق عمولات إلا بعد تأكيد موثوق من التاجر ومعالجة الإلغاء والاسترجاع.</div>
+  <div class="notice" data-wish-internal-test hidden inert>🧪 الطلبات داخل WISH اختبار منفصل فقط، بلا دفع أو شحن أو توصيل، ولا تُرسل لموقع التاجر. زيارات روابط الإحالة والنقرات ليست مبيعات. لا تُثبت المبيعات أو تستحق عمولات إلا بعد تأكيد موثوق من التاجر ومعالجة الإلغاء والاسترجاع.</div>
   <div class="notice">🤝 روابط المشاركة تجريبية: يسجل النظام الزيارات المؤهلة للمستخدمين المسجّلين، لكنه لا يستقبل الآن تأكيدات مبيعات من مواقع التجار ولا ينشئ أرباحًا أو مستحقات.</div>
-  <div class="notice">🔔 زر «أعلمني عند توفر الشراء» يحفظ اهتمامك بالمنتج فقط. <b>لا نرسل إشعارات أو بريدًا تلقائيًا حاليًا</b>، ولا يوجد شراء أو دفع من WISH. تقدر تلغي اهتمامك في أي وقت.</div>
+  <div class="notice">❤️ زر «حفظ اهتمامي بالمنتج» يضيف المنتج إلى قائمة اهتمامك فقط. <b>لا يرسل إشعارات أو بريدًا تلقائيًا</b>، ولا ينفّذ شراءً أو دفعًا. تقدر تلغي اهتمامك في أي وقت.</div>
   <label for="marketSearch">ابحث عن منتج منشور</label>
   <input id="marketSearch" class="market-search" placeholder="مثال: سماعة بلوتوث" maxlength="70" oninput="renderMarketProducts()">
   <div class="row"><button type="button" class="btn secondary small" onclick="loadMarketProducts()">↻ تحديث المنتجات</button></div>
-  <div class="wish-cart-actions"><button type="button" class="btn secondary" onclick="openPage('cart')">🧪 سلة اختبار الطلبات الداخلية (<span id="wishCartCountMarket">0</span>)</button></div>
+  <div class="wish-cart-actions" data-wish-internal-test hidden inert><button type="button" class="btn secondary" onclick="openPage('cart')">🧪 سلة اختبار الطلبات الداخلية (<span id="wishCartCountMarket">0</span>)</button></div>
   <p class="market-status" id="marketStatus" aria-live="polite">جار التحقق من المتجر...</p>
   <p class="market-status" id="wishMarketLinkStatus" aria-live="polite" hidden></p>
   <div id="marketProducts"></div>
 </div></section>
 
 <!-- WISH: test-only demo orders. Real checkout and delivery happen on the merchant website. -->
-<section id="cart"><div class="content">
+<section id="cart" data-wish-internal-test hidden inert><div class="content">
   <button class="btn secondary small" type="button" onclick="openPage('market')">← الرجوع إلى السوق</button>
   <div class="h1" style="margin-top:16px">🧪 سلة اختبار الطلبات الداخلية</div>
   <div class="notice">هذه ليست سلة شراء فعلية. ترسل طلبًا تجريبيًا داخل WISH لصاحب المتجر فقط؛ لا تُرسل إلى موقع التاجر، ولا تجمع عنوانًا أو بيانات توصيل، ولا يوجد دفع أو شحن أو توصيل داخل WISH. للشراء الفعلي ارجع للسوق وافتح رابط HTTPS لموقع التاجر.</div>
@@ -443,8 +443,8 @@ section{display:none;padding-bottom:88px}section.active{display:block}.feedpost{
 </div>
 
 <div class="card" id="wishInterestCard">
-  <h3 style="margin:0 0 8px">🔔 المنتجات اللي أبي أعرف عن توفرها</h3>
-  <div class="notice">هذه قائمة رغبات للشراء مستقبلًا. <b>لم تُفعّل إشعارات WISH التلقائية بعد</b>، ولا يوجد شراء أو طلب حقيقي. تقدر تلغي اهتمامك من هنا.</div>
+  <h3 style="margin:0 0 8px">❤️ المنتجات اللي سجلت اهتمامي بها</h3>
+  <div class="notice">هذه قائمة اهتمام بالمنتجات للرجوع إليها لاحقًا. <b>لا ترسل إشعارات تلقائية</b> ولا تنفّذ شراءً أو طلبًا. تقدر تلغي اهتمامك من هنا.</div>
   <p id="wishInterestStatus" class="market-status" aria-live="polite">🔒 سجّل دخولك لعرض المنتجات المهتم بها.</p>
   <div id="wishInterestItems"></div>
   <button type="button" class="btn secondary small" onclick="loadWishInterestMine()">↻ تحديث قائمة الاهتمام</button>
@@ -457,12 +457,12 @@ section{display:none;padding-bottom:88px}section.active{display:block}.feedpost{
   <div id="wishAffiliateStatsItems"></div>
   <button id="wishAffiliateStatsRefresh" type="button" class="btn secondary seller-full" onclick="loadWishAffiliateStats()">↻ تحديث زيارات روابط تسويقي</button>
 </div>
-<div class="card" id="wishDemoCartLinkCard">
+<div class="card" id="wishDemoCartLinkCard" data-wish-internal-test hidden inert>
   <h3 style="margin:0 0 8px">🛒 سلة المشتريات التجريبية</h3>
   <p class="hintline">اجمع منتجات لاختبار إرسال طلبات تجريبية منفصلة داخل WISH. للشراء الفعلي انتقل إلى موقع التاجر؛ لا يوجد عنوان أو دفع أو شحن داخل هذه السلة.</p>
   <button class="btn secondary" type="button" onclick="openPage('cart')">افتح السلة (<span id="wishCartCountAccount">0</span>)</button>
 </div>
-<div class="card" id="wishDemoOrdersCard">
+<div class="card" id="wishDemoOrdersCard" data-wish-internal-test hidden inert>
   <h3 style="margin:0 0 8px">🛒 طلبات WISH التجريبية</h3>
   <div class="notice wish-orders-help">🧪 <b>تجربة فقط:</b> هذه الطلبات داخل WISH وليست شراءً من موقع التاجر؛ لا يوجد دفع أو شحن أو التزام شراء. قبول التاجر ليس بيعًا مؤكدًا. قد يظهر ملخص محاكاة للأطراف المرتبطة، لكنه لا يثبت بيعًا ولا ينشئ رصيدًا. يرى تفاصيل الطلب المشتري والبائع.</div>
   <div id="wishDemoOrdersStatus" class="market-status" aria-live="polite">سجّل دخولك لعرض الطلبات.</div>
@@ -528,13 +528,15 @@ section{display:none;padding-bottom:88px}section.active{display:block}.feedpost{
   <div id="wishModerationAdminStatus" class="wish-moderation-report-status" role="status" aria-live="polite"></div>
   <div id="wishModerationAdminItems"></div>
 </div>
-<div class="card"><h3 style="margin-top:0">منصة ترفيه + تسوق ذكي</h3><p style="color:#b2c2d9;line-height:1.8">أي شخص يقدر ينشر مقاطع. زر «أبيها» يظهر فقط على الفيديوهات المرتبطة بمنتجات. المستخدم يحفظ المنتج أو يحدد نية الشراء.</p></div><div class="card" id="wishFutureCommissionPlan"><b>💰 خطة الأرباح المستقبلية</b><p style="color:#b2c2d9;line-height:1.8">إذا اتُّفق مع التاجر على عمولة 10% لبيع مؤكد ومؤهل، فالتوزيع المقترح عند مشاركة صانع محتوى ومسوّق منفصل: 6% لويش، و2% لصانع المحتوى، و2% للمسوّق بالعمولة. التوزيع والتسوية بحسب الاتفاق وتأكيد المبيعات ومعالجة الإلغاء والاسترجاع؛ النسب غير مفعّلة حاليًا.</p></div><div class="card seller-cta"><div class="seller-cta-icon">🏪</div><h3>حوّل حسابك إلى متجر في WISH</h3><p>عندك منتجات تبي تبيعها؟ أو تبي تسوّق منتجات الموردين بدون مخزون؟ جرّب واجهة «ابدأ تجارتك» الآن.</p><button class="btn" type="button" onclick="openSeller()">🚀 ابدأ تجارتك</button><small>المتاجر محفوظة في Supabase • المنتجات لا تظهر إلا بعد نشرها • لا مبيعات فعلية</small></div>
+<div class="card"><h3 style="margin-top:0">منصة ترفيه + تسوق ذكي</h3><p style="color:#b2c2d9;line-height:1.8">أي شخص يقدر ينشر مقاطع. زر «أبيها» يظهر فقط على الفيديوهات المرتبطة بمنتجات. المستخدم يحفظ المنتج أو يحدد نية الشراء.</p></div>
+<div class="card" id="wishFutureCommissionPlan" data-wish-internal-test hidden inert><b>💰 خطة الأرباح المستقبلية</b><p style="color:#b2c2d9;line-height:1.8">إذا اتُّفق مع التاجر على عمولة 10% لبيع مؤكد ومؤهل، فالتوزيع المقترح عند مشاركة صانع محتوى ومسوّق منفصل: 6% لويش، و2% لصانع المحتوى، و2% للمسوّق بالعمولة. التوزيع والتسوية بحسب الاتفاق وتأكيد المبيعات ومعالجة الإلغاء والاسترجاع؛ النسب غير مفعّلة حاليًا.</p></div>
+<div class="card seller-cta"><div class="seller-cta-icon">🏪</div><h3>حوّل حسابك إلى متجر في WISH</h3><p>عندك منتجات تبي تعرضها؟ أنشئ متجرك، وأضف منتجاتك وروابط شرائها، ثم انشرها في السوق.</p><button class="btn" type="button" onclick="openSeller()">🚀 ابدأ تجارتك</button><small>المنتجات خاصة حتى تنشرها • الشراء والدفع والشحن في موقع التاجر</small></div>
 </div></section>
 <section id="seller"><div class="content">
   <button class="seller-back" type="button" onclick="openPage('profile')">← العودة إلى حسابي</button>
   <div class="h1">🏪 ابدأ تجارتك</div>
-  <div class="sub">أنشئ واجهة متجر تجريبية في WISH. عندنا طريقان: تبيع منتجاتك أو تسوّق منتجات مورّدين بعد اتفاق رسمي معهم.</div>
-  <div class="notice"><b>نسخة تجريبية:</b> منتجاتك محفوظة في حسابك على Supabase. تظل خاصة افتراضيًا حتى تضغط «نشر المنتج» وتؤكد النشر. سيظهر المنشور في سوق WISH للعامة. لا توجد مدفوعات أو شحن أو عمولات حقيقية بعد. يمكنك السماح للمستخدمين بإنشاء روابط مشاركة لمنتجاتك المنشورة بعد قراءة نسب العمولات المقترحة. موافقة المشاركة التجريبية ليست قبولًا بعقد مالي.</div>
+  <div class="sub">أنشئ متجرك واعرض المنتجات التي تملكها. المنتجات المنشورة تظهر في سوق WISH.</div>
+  <div class="notice">منتجاتك خاصة افتراضيًا حتى تضغط «نشر المنتج» وتؤكد النشر. أضف رابط HTTPS صالحًا لصفحة المنتج في موقع متجرك؛ الشراء والدفع والشحن والاسترجاع تتم هناك. روابط المشاركة تسجّل الزيارات فقط، ولا تثبت مبيعات أو تنشئ عمولات مستحقة.</div>
   <div class="card">
     <h3 style="margin:0 0 12px">بيانات متجرك</h3>
     <div id="wishShopStatus" class="notice" aria-live="polite">جار التحقق من الحساب...</div>
@@ -547,18 +549,18 @@ section{display:none;padding-bottom:88px}section.active{display:block}.feedpost{
     <h3 style="margin:0 0 12px">وش نوع تجارتك؟</h3>
     <div class="seller-choice">
       <button type="button" class="seller-mode active" id="sellerModeOwn" onclick="setSellerMode('own')">📦 أبيع منتجاتي<small>أعرض منتجات أملكها</small></button>
-      <button type="button" class="seller-mode" id="sellerModeSupplier" onclick="setSellerMode('supplier')">🤝 أسوّق منتجات الموردين<small>بدون مخزون — بعد اتفاق</small></button>
+      <button type="button" class="seller-mode" id="sellerModeSupplier" data-wish-internal-test hidden inert onclick="setSellerMode('supplier')">🤝 أسوّق منتجات الموردين<small>بدون مخزون — بعد اتفاق</small></button>
     </div>
     <div id="sellerOwnFields">
       <label for="sellerProductName">اسم المنتج</label>
       <input id="sellerProductName" maxlength="70" placeholder="مثال: عطر شرقي">
-      <label for="sellerProductPrice">السعر التجريبي بالريال</label>
+      <label for="sellerProductPrice">سعر عرض المنتج بالريال</label>
       <input id="sellerProductPrice" type="number" min="1" max="1000000" step="0.01" inputmode="decimal" placeholder="مثال: 150">
       <label for="sellerProductDesc">وصف مختصر (اختياري)</label>
       <input id="sellerProductDesc" maxlength="140" placeholder="اللون أو المقاس أو المميزات">
       <button type="button" class="btn seller-full" onclick="addOwnSellerProduct()">＋ أضف المنتج إلى متجري</button>
     </div>
-    <div id="sellerSupplierFields" hidden>
+    <div id="sellerSupplierFields" data-wish-internal-test hidden inert>
       <p class="auth-note">هذي أمثلة خيالية للتجربة فقط وليست عروضًا من مورّدين حقيقيين. لا تسوّق منتجات أي مورّد فعليًا قبل موافقته.</p>
       <div class="supplier-sample"><span>🎧 سماعة توضيحية — 120 ر.س</span><button type="button" class="btn small secondary" onclick="addSupplierDemo('headset')">أضف للتجربة</button></div>
       <div class="supplier-sample"><span>🌹 عطر توضيحي — 180 ر.س</span><button type="button" class="btn small secondary" onclick="addSupplierDemo('perfume')">أضف للتجربة</button></div>
@@ -566,7 +568,7 @@ section{display:none;padding-bottom:88px}section.active{display:block}.feedpost{
     </div>
     <div id="sellerMessage" class="auth-status" aria-live="polite"></div>
   </div>
-  <div class="card" id="sellerStorefront"><h3 style="margin-top:0">🛍️ معاينة متجري</h3><div class="notice">🔒 كل منتج جديد خاص افتراضيًا. تقدر تضيف رابط شراء خارجي لكل منتج تملكه، لكنه لا يظهر للناس إلا بعد نشر المنتج. لا تضف رابط دفع غير موثوق. نماذج الموردين لا يمكن نشرها قبل اعتمادهم.</div><div id="sellerShopHeading" class="seller-heading">متجري</div><div id="sellerProductCount" class="auth-note">0 منتجات</div><div id="sellerProducts"></div></div>
+  <div class="card" id="sellerStorefront"><h3 style="margin-top:0">🛍️ معاينة متجري</h3><div class="notice">🔒 كل منتج جديد خاص افتراضيًا. تقدر تضيف رابط شراء خارجي لكل منتج تملكه، لكنه لا يظهر للناس إلا بعد نشر المنتج. أضف رابط HTTPS لصفحة المنتج في موقع متجرك.</div><div id="sellerShopHeading" class="seller-heading">متجري</div><div id="sellerProductCount" class="auth-note">0 منتجات</div><div id="sellerProducts"></div></div>
   <!-- WISH: merchant-only aggregate of shoppers' saved purchase interests. -->
   <div class="card" id="wishMerchantInterestCard">
     <h3 style="margin:0 0 6px">🔔 اهتمام العملاء بمنتجاتي</h3>
@@ -584,7 +586,7 @@ section{display:none;padding-bottom:88px}section.active{display:block}.feedpost{
     <div id="merchantStatsProducts"></div>
     <button id="merchantStatsRefresh" type="button" class="btn secondary seller-full" onclick="loadWishMerchantStats()">↻ تحديث الإحصائيات</button>
   </div>
-  <div class="card" id="wishCalculatorCard">
+  <div class="card" id="wishCalculatorCard" data-wish-internal-test hidden inert>
     <h3 style="margin:0 0 6px">🧮 حاسبة عمولات WISH (تجريبية)</h3>
     <div class="notice">الأرقام للتوضيح فقط، ولا تسجّل مبيعات أو أرباحًا أو مستحقات في قاعدة البيانات. نسب العمولة المقترحة تحتاج اتفاقًا فعليًا مع التاجر قبل تطبيقها.</div>
     <label for="wishCalcAmount">قيمة البيع الافتراضية (بالريال)</label>
@@ -605,7 +607,7 @@ section{display:none;padding-bottom:88px}section.active{display:block}.feedpost{
     <p class="wish-calc-note">مبلغ التاجر هنا هو المتبقي بعد خصم العمولة الافتراضية فقط، وليس صافي ربحه. حصة WISH قبل المصاريف والضرائب. لا يُعتمد أي استحقاق إلا بعد بيع مؤكد واستيفاء شروط الاتفاق والاسترجاع.</p>
   </div>
 
-  <div class="card" id="wishDemoSalesCard">
+  <div class="card" id="wishDemoSalesCard" data-wish-internal-test hidden inert>
     <h3 style="margin:0 0 6px">🧾 سجل المبيعات التجريبية</h3>
     <div class="notice">🧪 محاكاة تعليمية فقط: لا توجد طلبات أو عمليات شراء أو أرباح حقيقية، ولا يتم إرسال بيانات إلى جدول المبيعات الفعلية. «مؤكدة» هنا تعني <b>مؤكدة تجريبيًا</b> فقط.</div>
     <label for="wishDemoProduct">المنتج من متجرك</label>
@@ -626,7 +628,7 @@ section{display:none;padding-bottom:88px}section.active{display:block}.feedpost{
     <div id="wishDemoEntries"></div>
     <button id="wishDemoRefresh" type="button" class="btn secondary seller-full" onclick="loadWishDemoSales()">↻ تحديث السجل من Supabase</button>
   </div>
-  <div class="notice">🌍 من قسم «السوق» تقدر تشوف المنتجات المنشورة. زر «أبيها» يحفظ الرغبة تجريبيًا ولا ينفّذ طلب شراء أو دفع.</div>
+  <div class="notice">🌍 من قسم «السوق» تقدر تشوف المنتجات المنشورة. زر «أبيها» يحفظ المنتج في أمنياتك ولا ينفّذ طلب شراء أو دفع.</div>
 </div></section>
 <nav class="nav"><button id="nav-feed" class="active" onclick="openPage('feed')"><span class="icon">▶</span>لك</button><button id="nav-wishes" onclick="openPage('wishes')"><span class="icon">❤️</span>أمنياتي</button><button id="nav-market" onclick="openPage('market')"><span class="icon">🛍️</span>السوق</button><button id="nav-create" class="add" onclick="openPage('create')"><span class="icon">＋</span>إضافة</button><button id="nav-profile" onclick="openPage('profile')"><span class="icon">👤</span>حسابي</button></nav>
 </main>
@@ -640,17 +642,17 @@ section{display:none;padding-bottom:88px}section.active{display:block}.feedpost{
     <h2 id="wishWelcomeHeading">شوف اللي يعجبك، واكتشف اللي تتمناه!</h2>
     <p class="wish-onboard-lead">أهلًا بك في تجربة WISH السعودية 🎉 شاهد فيديو التعريف القصير، ثم ابدأ الاستكشاف.</p>
     <div class="wish-onboard-video-wrap">
-      <video id="wishWelcomeVideo" class="wish-onboard-video" src="wish-welcome.mp4" poster="wish-welcome-poster.jpg" controls playsinline webkit-playsinline muted autoplay preload="metadata" aria-label="فيديو تعريفي قصير عن مميزات تطبيق WISH التجريبي">متصفحك لا يدعم تشغيل الفيديو، لكن تقدر تتابع الاستكشاف.</video>
+      <video id="wishWelcomeVideo" class="wish-onboard-video" src="wish-welcome.mp4" poster="wish-welcome-poster.jpg" controls playsinline webkit-playsinline muted autoplay preload="metadata" aria-label="فيديو تعريفي قصير عن مميزات تطبيق WISH">متصفحك لا يدعم تشغيل الفيديو، لكن تقدر تتابع الاستكشاف.</video>
       <p class="wish-onboard-video-note">🎬 فيديو تعريفي صامت لمدة 24 ثانية • تقدر توقفه أو تتخطاه</p>
       <button type="button" class="wish-onboard-skip" onclick="dismissWishWelcome()">تخطي الفيديو والدخول للتطبيق</button>
     </div>
     <div class="wish-onboard-guide">
-      <div class="wish-onboard-step"><strong>▶️ شاهد واكتشف</strong>تابع فيديوهات التجربة في صفحة «لك» واستكشف المحتوى.</div>
+      <div class="wish-onboard-step"><strong>▶️ شاهد واكتشف</strong>تابع المقاطع المنشورة في صفحة «لك» واستكشف المحتوى.</div>
       <div class="wish-onboard-step"><strong>❤️ عجبك منتج؟</strong>اضغط «أبيها» في الفيديوهات المرتبطة بمنتجات، أو تصفح «🛍️ السوق».</div>
-      <div class="wish-onboard-step"><strong>🔔 مهتم بالشراء مستقبلًا؟</strong>بعد تسجيل الدخول، تقدر تحفظ اهتمامك بمنتج أو ترسل طلبًا تجريبيًا — بدون دفع.</div>
+      <div class="wish-onboard-step"><strong>❤️ مهتم بالشراء مستقبلًا؟</strong>احفظ المنتج في أمنياتك وحدّد ميزانيتك وموعد الشراء. قائمة الاهتمام لا ترسل تنبيهات تلقائية.</div>
       <div class="wish-onboard-step"><strong>⭐ رأيك يطوّر ويش</strong>من «👤 حسابي» سجّل دخولك وأرسل تقييمك أو اقتراحك أو بلّغ عن مشكلة.</div>
     </div>
-    <div class="wish-onboard-alert">🧪 <strong>نسخة اختبار فقط:</strong> لا يوجد شراء أو دفع أو شحن حقيقي داخل WISH، ولا أرباح أو عمولات مستحقة. زر «أعلمني» يحفظ الاهتمام ولا يرسل تنبيهًا تلقائيًا حاليًا. قد تظهر روابط خارجية يضيفها التجار؛ تحقّق منها بنفسك.</div>
+    <div class="wish-onboard-alert">🛍️ <strong>الشراء في موقع التاجر:</strong> لا يعالج WISH الدفع أو الشحن. قائمة الاهتمام تحفظ اختيارك ولا ترسل تنبيهًا تلقائيًا. زيارات روابط المشاركة ليست مبيعات أو عمولات مستحقة. تحقّق من التاجر وشروطه قبل الشراء.</div>
     <details class="wish-onboard-privacy">
       <summary>🔒 كيف نتعامل مع بياناتك في هذه التجربة؟</summary>
       <p>الأمنيات والسلة وبعض تفضيلات الجهاز محفوظة محليًا في المتصفح ولا تنتقل تلقائيًا بين الأجهزة. بيانات الحساب والمنتجات والفيديوهات المنشورة والاهتمامات والإعجابات والتعليقات والبلاغات وقائمة الحظر والطلبات التجريبية ومصادرها ومحاكاة العمولات تُحفظ في Supabase بحسب وظيفة كل ميزة.</p>
@@ -710,7 +712,10 @@ section{display:none;padding-bottom:88px}section.active{display:block}.feedpost{
 </div>
 
 <script>
-const demoPosts=[{id:'d1',name:'@جديد_التقنية',caption:'هذي السماعة شكلها رهيب! وش رأيكم؟ 🎧',product:'سماعة بلوتوث',emoji:'🎧',from:'#052c4b',to:'#44309d'}, {id:'d2',name:'@يوميات_جدة',caption:'طلعة بحر وأجواء جميلة 🌊',emoji:'🌴',from:'#0b5360',to:'#303b8c'}, {id:'d3',name:'@عطور_وتجارب',caption:'تجربة عطر جديد، وش أكثر عطر تحبونه؟',product:'عطر شرقي',emoji:'🌹',from:'#561c4e',to:'#ad473a'}, {id:'d4',name:'@ضحك_وتحديات',caption:'تحدي اليوم 😂 اكتبوا أفكاركم!',emoji:'😂',from:'#54307d',to:'#9b2958'}, {id:'d5',name:'@ألعاب',caption:'تجربة يد تحكم جديدة 🎮',product:'يد تحكم للألعاب',emoji:'🎮',from:'#17365d',to:'#036f7b'}];
+// Internal order/sales experiments stay disabled in the public release.
+// Backend authorization and previously saved records are unchanged.
+const WISH_INTERNAL_TEST_TOOLS_ENABLED=false;
+const demoPosts=[];
 let posts=[...demoPosts], localVideoPosts=[], cloudVideoPosts=[];
 let wishFeedCurrentUserId=null,wishVideoDeleteAuthEpoch=0;
 const wishVideoDeleteMessages=new Map(),wishVideoDeleteInProgress=new Set();
@@ -2024,6 +2029,7 @@ async function toggleVideo(id){
  await playWishFeedVideo(video);
 }
 function openPage(id,options={}){
+ if(id==='cart'&&!WISH_INTERNAL_TEST_TOOLS_ENABLED){showToast('للشراء افتح رابط المنتج في موقع التاجر.');id='market';}
  if(id!=='feed')stopWishFeedPlayback();
  document.querySelectorAll('section').forEach(s=>s.classList.toggle('active',s.id===id));
  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.id==='nav-'+id));
@@ -2253,7 +2259,7 @@ async function openWish(id){
     const referralCode=query.get('wish_ref');
     const linkCode=referralProduct===post.product_id&&/^[0-9a-f]{32}$/i.test(referralCode||'')
       ?referralCode.toLowerCase():null;
-    try{
+    if(WISH_INTERNAL_TEST_TOOLS_ENABLED)try{
      const touch=await wishAuthClient.rpc('wish_demo_record_product_source_touch',{
        p_product_id:post.product_id,p_video_id:post.id,p_link_code:linkCode
      });
@@ -2277,7 +2283,7 @@ async function openWish(id){
   :'اختر الطريقة اللي تناسبك';
   const options=document.getElementById('modalOptions');
   const videoMerchantPurchase=wishMerchantPurchaseMarkup(linked,'video');
-  const demoCartAction=post.cloud
+  const demoCartAction=WISH_INTERNAL_TEST_TOOLS_ENABLED&&post.cloud
    ?`<details class="market-demo-flow"><summary>🧪 طلب داخلي للاختبار فقط — ليس شراءً</summary><p>لا يفتح موقع التاجر ولا يجمع عنوانًا ولا ينفّذ دفعًا أو شحنًا.</p><button class="btn secondary" type="button" data-demo-cart-product="${escapeHtml(post.product_id)}" data-demo-cart-video="${escapeHtml(post.id)}">أضف إلى سلة الاختبار</button></details>`
    :'';
   options.innerHTML=`<button class="btn secondary" onclick="saveWish('أتمناها')">❤️ أتمناها — أضف إلى أمنياتي</button><button class="btn" onclick="showIntent()">💰 ناوي أشتريها</button>${videoMerchantPurchase}${demoCartAction}`;
@@ -2414,6 +2420,7 @@ function wishDemoProductOwnerState(item){
  return{known:true,isOwn:sellerShop.products.some(product=>product.id===item?.id&&product.ownerId===uid)};
 }
 function updateWishMarketOrderControls(){
+ if(!WISH_INTERNAL_TEST_TOOLS_ENABLED)return false;
  document.querySelectorAll('.market-product').forEach(card=>{
   const item=marketProducts.find(product=>product.id===card.dataset.productId);
   if(!item)return;
@@ -2454,8 +2461,8 @@ function renderMarketProducts(){
   const wishLinkAction=wishMarketLinkTarget
    &&wishMarketLinkTarget.ownerKey===wishListStorageKey(wishesOwnerUid)
    ?`<button type="button" class="btn small secondary wish-link-to-this" data-product-id="${productId}" onclick="linkWishProductFromMarket(this.dataset.productId)">ربط هذه الأمنية بهذا المنتج</button>`:'';
-  const inWishDemo=`<details class="market-demo-flow"><summary>🧪 طلب داخلي للاختبار فقط — ليس شراءً</summary><p>هذا المسار يرسل طلبًا تجريبيًا داخل WISH لصاحب المتجر. لا يفتح موقع التاجر ولا يجمع عنوانًا ولا ينفّذ دفعًا أو شحنًا أو توصيلًا.</p><button type="button" class="btn secondary small" style="margin-top:8px" data-product-id="${productId}" onclick="addWishDemoCartItem(this.dataset.productId)" ${wishDemoCartIds.includes(p.id)?'disabled':''}>${wishDemoCartIds.includes(p.id)?'✅ موجود بسلة الاختبار':'➕ أضف إلى سلة الاختبار'}</button><button type="button" class="wish-demo-order-btn" data-product-id="${productId}" onclick="createWishDemoOrder(this.dataset.productId,this)">إرسال طلب تجريبي فقط — دون دفع</button></details>`;
-  const interestButton=`<button type="button" class="btn secondary small wish-interest-button" data-product-id="${productId}" aria-pressed="${wishInterestProducts.has(p.id)?'true':'false'}" onclick="toggleWishInterest(this.dataset.productId,this)">${wishInterestProducts.has(p.id)?'✅ سجلت اهتمامي — اضغط للإلغاء':'🔔 أعلمني عند توفر الشراء'}</button><p class="wish-interest-note">تسجيل اهتمام فقط؛ لا نرسل إشعارًا تلقائيًا حاليًا.</p>`;
+  const inWishDemo=WISH_INTERNAL_TEST_TOOLS_ENABLED?`<details class="market-demo-flow"><summary>🧪 طلب داخلي للاختبار فقط — ليس شراءً</summary><p>هذا المسار يرسل طلبًا تجريبيًا داخل WISH لصاحب المتجر. لا يفتح موقع التاجر ولا يجمع عنوانًا ولا ينفّذ دفعًا أو شحنًا أو توصيلًا.</p><button type="button" class="btn secondary small" style="margin-top:8px" data-product-id="${productId}" onclick="addWishDemoCartItem(this.dataset.productId)" ${wishDemoCartIds.includes(p.id)?'disabled':''}>${wishDemoCartIds.includes(p.id)?'✅ موجود بسلة الاختبار':'➕ أضف إلى سلة الاختبار'}</button><button type="button" class="wish-demo-order-btn" data-product-id="${productId}" onclick="createWishDemoOrder(this.dataset.productId,this)">إرسال طلب تجريبي فقط — دون دفع</button></details>`:'';
+  const interestButton=`<button type="button" class="btn secondary small wish-interest-button" data-product-id="${productId}" aria-pressed="${wishInterestProducts.has(p.id)?'true':'false'}" onclick="toggleWishInterest(this.dataset.productId,this)">${wishInterestProducts.has(p.id)?'✅ سجلت اهتمامي — اضغط للإلغاء':'❤️ حفظ اهتمامي بالمنتج'}</button><p class="wish-interest-note">تسجيل اهتمام فقط؛ لا نرسل إشعارًا تلقائيًا حاليًا.</p>`;
   const affiliate=p.affiliate_enabled===true
    ?`<div class="affiliate-market"><b>🤝 التاجر يسمح بمشاركة هذا المنتج</b><p>يمكن للمستخدم المسجّل إنشاء رابط مشاركة تجريبي. تُسجّل الزيارة المؤهلة فقط؛ تأكيد البيع من التاجر غير متاح حاليًا، والزيارة ليست بيعًا أو عمولة مستحقة.</p><button type="button" class="btn small secondary" data-id="${productId}" onclick="createWishAffiliateLink(this.dataset.id)">🔗 سوّق هذا المنتج تجريبيًا</button></div>`
    :'';
@@ -2724,7 +2731,7 @@ function wishAssertVideoOwner(uid){
 }
 async function loadCloudVideos(){
  const version=++cloudVideoLoadVersion;
- if(!wishAuthClient){cloudFeedMessage('المقاطع المنشورة تحتاج اتصال Supabase. النماذج أسفل الصفحة للعرض فقط.');return false}
+ if(!wishAuthClient){cloudFeedMessage('تعذر الاتصال بالمقاطع المنشورة. تحقق من الإنترنت ثم أعد المحاولة.');return false}
  cloudFeedMessage('⏳ جار تحميل الفيديوهات المنشورة...');
  try{
   const linkedResult=await wishAuthClient.from('wish_videos')
@@ -2774,7 +2781,7 @@ async function loadCloudVideos(){
     ?'✅ الفيديوهات والإعجابات تعمل، لكن ربط المنتجات ينتظر تطبيق ملف SQL الإضافي وتحديث المخطط.'
     :!linkedProductsReadable
      ?'✅ الفيديوهات والإعجابات تعمل. حُجب زر «أبيها» مؤقتًا لأن صلاحيات قراءة منتجات wish_products لم تسمح بتحميل تفاصيل المنتج.'
-   :cloudVideoPosts.length?'✅ '+cloudVideoPosts.length+' فيديو منشور في WISH · اسحب لأسفل للمشاهدة':'🎬 لا توجد فيديوهات منشورة حتى الآن. النماذج أسفل الصفحة للتوضيح فقط.');
+   :cloudVideoPosts.length?'✅ '+cloudVideoPosts.length+' فيديو منشور في WISH · اسحب لأسفل للمشاهدة':'🎬 لا توجد فيديوهات منشورة حتى الآن.');
   return true;
  }catch(e){
   if(version!==cloudVideoLoadVersion)return false;
@@ -3155,7 +3162,7 @@ async function loadWishMerchantInterestStats(){
 }
 function openSeller(){openPage('seller');setSellerMode(sellerMode);shopViewRefresh();loadWishMerchantStats();loadWishMerchantInterestStats();loadWishDemoSales()}
 function setSellerMode(mode){
-  sellerMode=mode==='supplier'?'supplier':'own';
+  sellerMode=WISH_INTERNAL_TEST_TOOLS_ENABLED&&mode==='supplier'?'supplier':'own';
   document.getElementById('sellerModeOwn').classList.toggle('active',sellerMode==='own');
   document.getElementById('sellerModeSupplier').classList.toggle('active',sellerMode==='supplier');
   document.getElementById('sellerOwnFields').hidden=sellerMode!=='own';
@@ -3209,6 +3216,7 @@ async function addOwnSellerProduct(){
   if(ok)['sellerProductName','sellerProductPrice','sellerProductDesc'].forEach(id=>document.getElementById(id).value='');
 }
 async function addSupplierDemo(item){
+ if(!WISH_INTERNAL_TEST_TOOLS_ENABLED)return false;
   const samples={headset:{name:'سماعة توضيحية',price:120},perfume:{name:'عطر توضيحي',price:180}};
   const p=samples[item];if(!p)return;
   await addShopProduct({name:p.name,price:p.price,description:'نموذج خيالي للتجربة، دون اتفاق مع مورّد',type:'supplier'});
@@ -3525,6 +3533,7 @@ function renderWishDemoSales(){
  }).join('');
 }
 async function loadWishDemoSales(){
+ if(!WISH_INTERNAL_TEST_TOOLS_ENABLED)return false;
  if(!wishAuthClient||!wishShopUserId){resetWishDemoSales('🔒 سجّل دخولك إلى WISH لحفظ التجارب.');return}
  if(!wishShopReady){resetWishDemoSales('⏳ انتظر تحميل المتجر، ثم حدّث سجل المبيعات التجريبية.');return}
  const uid=wishShopUserId,rev=wishShopRevision,request=++wishDemoRequest;
@@ -3545,6 +3554,7 @@ async function loadWishDemoSales(){
  }finally{if(request===wishDemoRequest)refresh.disabled=false}
 }
 async function createWishDemoSale(){
+ if(!WISH_INTERNAL_TEST_TOOLS_ENABLED)return false;
  if(wishDemoBusy)return;
  if(!wishAuthClient||!wishShopUserId||!wishShopReady){document.getElementById('wishDemoStatus').textContent='🔒 سجّل دخولك وانتظر تحميل متجرك أولًا.';return}
  const uid=wishShopUserId,rev=wishShopRevision;
@@ -3572,6 +3582,7 @@ async function createWishDemoSale(){
  finally{wishDemoBusy=false;btn.disabled=false}
 }
 async function updateWishDemoStatus(id,next){
+ if(!WISH_INTERNAL_TEST_TOOLS_ENABLED)return false;
  if(wishDemoBusy||!wishAuthClient||!wishShopUserId||!wishShopReady)return;
  const old=wishDemoSales.find(r=>r.id===id);
  if(!old||!((old.status==='pending'&&['confirmed','cancelled'].includes(next))||(old.status==='confirmed'&&next==='refunded')))return;
@@ -3708,6 +3719,7 @@ function wishFriendlyDemoOrderError(error){
  return'تعذر إرسال الطلب التجريبي. بقي المنتج في السلة؛ افتح التفاصيل التقنية للمراجعة.';
 }
 function openWishDemoOrders(){
+ if(!WISH_INTERNAL_TEST_TOOLS_ENABLED)return false;
  openPage('profile');
  document.getElementById('wishDemoOrdersCard')?.scrollIntoView?.({behavior:'smooth',block:'start'});
 }
@@ -3754,6 +3766,7 @@ function saveWishDemoCart(){
  try{localStorage.setItem(WISH_CART_STORAGE_PREFIX+wishDemoCartUid,JSON.stringify(wishDemoCartIds))}catch(e){showToast('تعذر حفظ السلة على هذا الجهاز')}
 }
 function wishDemoCartAuthChanged(session){
+ if(!WISH_INTERNAL_TEST_TOOLS_ENABLED)return false;
  const uid=session?.user?.id||null;
  if(uid!==wishDemoCartUid){
   wishDemoCartUid=uid;
@@ -3771,6 +3784,7 @@ function refreshWishDemoCartCount(){
  }
 }
 async function addWishDemoCartItem(productId,sourceVideoId=null){
+ if(!WISH_INTERNAL_TEST_TOOLS_ENABLED)return false;
  // Feed cards can be opened before the market catalogue has been loaded.
  clearExpiredWishDemoCartUncertainty();
  if(!wishDemoCartUid){window.alert('سجّل دخولك من «حسابي» أولًا لإضافة منتجات للسلة التجريبية.');return}
@@ -3854,6 +3868,7 @@ async function addWishDemoCartItem(productId,sourceVideoId=null){
     :'✅ أضفنا المنتج. لم نتمكن من تثبيت مصدر ترويجي؛ هذا لا يمنع الطلب التجريبي.');
 }
 async function removeWishDemoCartItem(productId){
+ if(!WISH_INTERNAL_TEST_TOOLS_ENABLED)return false;
  if(wishDemoCartBusy)return;
  if(wishDemoCartUncertain[productId]){
   showToast('لا يمكن إزالة العنصر قبل حسم نتيجة الطلب، حتى لا يتكرر.');
@@ -3896,6 +3911,7 @@ function removeWishDemoCartItemFor(uid,productId){
  clearWishDemoCartUncertainFor(uid,productId);
 }
 function renderWishDemoCart(){
+ if(!WISH_INTERNAL_TEST_TOOLS_ENABLED)return false;
  clearExpiredWishDemoCartUncertainty();
  const items=document.getElementById('wishCartItems');if(!items)return;
  const status=document.getElementById('wishCartAccountStatus');
@@ -3935,6 +3951,7 @@ function renderWishDemoCart(){
  if(unavailable>0)status.textContent+=' تأكد من تحديث «السوق»؛ بعض المنتجات لم تعد متاحة.';
 }
 async function submitWishDemoCart(){
+ if(!WISH_INTERNAL_TEST_TOOLS_ENABLED)return false;
  if(wishDemoCartBusy)return;
  clearExpiredWishDemoCartUncertainty();
  const status=document.getElementById('wishCartCheckoutStatus');
@@ -4062,6 +4079,7 @@ async function submitWishDemoCart(){
  }
 }
 async function verifyWishDemoCartOrders(){
+ if(!WISH_INTERNAL_TEST_TOOLS_ENABLED)return false;
  if(wishDemoCartBusy||!wishAuthClient||!wishDemoCartUid)return;
  const uid=wishDemoCartUid;
  const uncertainIds=wishDemoCartIds.filter(id=>wishDemoCartUncertain[id]);
@@ -4108,6 +4126,7 @@ async function verifyWishDemoCartOrders(){
  }
 }
 async function diagnoseWishDemoOrder(productId,button){
+ if(!WISH_INTERNAL_TEST_TOOLS_ENABLED)return false;
  if(!wishAuthClient||!button||button.disabled)return;
  if(!WISH_CART_UUID.test(productId)){
   showToast('معرّف المنتج غير صالح للفحص.');
@@ -4178,6 +4197,7 @@ async function diagnoseWishDemoOrder(productId,button){
 let wishDemoOrdersUid=null;
 let wishDemoOrdersRequest=0;
 function wishDemoOrdersAuthChanged(session){
+ if(!WISH_INTERNAL_TEST_TOOLS_ENABLED)return false;
  const uid=session?.user?.id||null;
  if(uid===wishDemoOrdersUid)return;
  wishDemoOrdersUid=uid;
@@ -4207,6 +4227,7 @@ function wishDemoOrdersMarkup(orders,role,attributions={}){
  }).join('');
 }
 async function loadWishDemoOrders(){
+ if(!WISH_INTERNAL_TEST_TOOLS_ENABLED)return false;
  const status=document.getElementById('wishDemoOrdersStatus');
  const buyer=document.getElementById('wishDemoBuyerOrders');
  const seller=document.getElementById('wishDemoSellerOrders');
@@ -4249,6 +4270,7 @@ async function loadWishDemoOrders(){
  }finally{if(request===wishDemoOrdersRequest)button.disabled=false;}
 }
 async function createWishDemoOrder(productId,button){
+ if(!WISH_INTERNAL_TEST_TOOLS_ENABLED)return false;
  if(!wishAuthClient||!wishCurrentAuthSession?.user){window.alert('سجّل دخولك أولًا من قسم «حسابي» لإرسال طلب تجريبي.');return}
  if(!/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(productId))return;
  const item=marketProducts.find(p=>p.id===productId);
@@ -4306,6 +4328,7 @@ async function createWishDemoOrder(productId,button){
  }
 }
 async function manageWishDemoOrder(orderId,action,button){
+ if(!WISH_INTERNAL_TEST_TOOLS_ENABLED)return false;
  if(!wishAuthClient||!wishCurrentAuthSession?.user)return;
  if(!/^[0-9a-f-]{36}$/i.test(orderId)||!['accept','reject','cancel'].includes(action))return;
  const label=({accept:'قبول',reject:'رفض',cancel:'إلغاء'})[action];
