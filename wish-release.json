@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "releaseId": "b52b384c2eb29599d25cd61e58bcba266fe5aa3307c2f6cbdff65fa8ed0e02c5",
+  "releaseId": "a8297e5d83bb78bbf2fa39e572d78247c275bef5d7f2babbd02c57d31b0b2986",
   "purchaseMode": "merchant-site",
   "files": [
     {
@@ -25,7 +25,7 @@
     },
     {
       "path": "policies.html",
-      "sha256": "09047238559fedacb0d2a415bf0dc2aa1403345c879ae2439d7b385734e3a6bc"
+      "sha256": "10f294e9a0f91516466db5cac9b6adb9fbd9746f0cefb2edca9d4493bafe046c"
     },
     {
       "path": "policies.js",
