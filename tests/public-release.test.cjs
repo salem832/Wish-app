@@ -176,3 +176,20 @@ test('test surfaces are hidden and inert in the initial HTML as well', () => {
   }
   assert.doesNotMatch(html, /<div class="badge">نموذج تجريبي<\/div>/);
 });
+
+test('registration offers user, creator and marketer account types', () => {
+  assert.match(html, /id="wishSignupCreator"/);
+  assert.match(html, /id="wishSignupMarketer"/);
+  assert.match(html, /المستخدم العادي مشمول تلقائيًا/);
+  assert.match(source, /account_types:wishSelectedAccountTypes\('wishSignup'\)/);
+  assert.match(source, /function wishSelectedAccountTypes\(prefix\)/);
+});
+
+test('signed-in users can update creator and marketer account types in one account', () => {
+  assert.match(html, /id="wishProfileCreator"/);
+  assert.match(html, /id="wishProfileMarketer"/);
+  assert.match(source, /async function saveWishAccountTypes\(\)/);
+  assert.match(source, /auth\.updateUser\(\{data:\{\.\.\.metadata,account_types:roles\}\}\)/);
+  assert.match(source, /auth\.getUser\(\)/);
+  assert.match(source, /لم يؤكد النظام حفظ أنواع الحساب المطلوبة/);
+});
