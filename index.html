@@ -22,6 +22,7 @@ section{display:none;padding-bottom:88px}section.active{display:block}.feedpost{
 .auth-feedback.error{color:#ffb8c6}
 .auth-name{font-size:20px;font-weight:800;overflow-wrap:anywhere}
 .auth-email{color:var(--muted);font-size:13px;overflow-wrap:anywhere;margin-top:6px}
+.wish-role-options{margin:14px 0;padding:13px;border:1px solid #34425b;border-radius:14px;background:#101827}.wish-role-options h4{margin:0 0 5px;font-size:14px}.wish-role-options p{margin:0 0 10px;color:#aebdd0;font-size:12px;line-height:1.7}.wish-role-choice{display:flex;align-items:flex-start;gap:10px;margin:10px 0;color:#e1e8f2;font-size:13px;line-height:1.6}.wish-role-choice input{width:19px;min-width:19px;height:19px;margin:1px 0 0;accent-color:var(--pink)}.wish-role-choice span{flex:1}.wish-role-choice small{display:block;color:#aebdd0;font-size:11px}.wish-role-options .hintline{margin:8px 0 0}
 .wish-account-delete{margin-top:20px;border-top:1px solid #49313d;padding-top:14px}
 .wish-account-delete>summary{cursor:pointer;color:#ff9db0;font-size:14px;font-weight:800}
 .wish-account-delete-warning{background:#321d29;border:1px solid #744052;color:#ffd5df}
@@ -343,6 +344,12 @@ section{display:none;padding-bottom:88px}section.active{display:block}.feedpost{
   <div class="auth-toggle"><button class="btn small selected" id="tabSignup" type="button" onclick="setAuthMode('signup')">حساب جديد</button><button class="btn small secondary" id="tabSignin" type="button" onclick="setAuthMode('signin')">تسجيل الدخول</button></div>
   <form id="wishAuthForm" onsubmit="event.preventDefault();submitWishAuth()">
     <div id="nameRow"><label for="authName">اسمك الظاهر في WISH</label><input id="authName" maxlength="35" autocomplete="nickname" placeholder="مثال: سالم"></div>
+    <div id="wishSignupRoleOptions" class="wish-role-options">
+      <h4>كيف تريد استخدام WISH؟</h4><p>حسابك يبدأ كمستخدم عادي، ويمكنك اختيار أدوار إضافية. تستطيع تغييرها لاحقًا.</p>
+      <div class="wish-role-choice"><input id="wishSignupCreator" type="checkbox"><span><b>🎬 صانع محتوى</b><small>أنشئ وانشر فيديوهات المنتجات.</small></span></div>
+      <div class="wish-role-choice"><input id="wishSignupMarketer" type="checkbox"><span><b>📣 مسوّق</b><small>روّج للمنتجات وشارك روابطها.</small></span></div>
+      <p class="hintline">المستخدم العادي مشمول تلقائيًا في كل حساب.</p>
+    </div>
     <label for="authEmail">البريد الإلكتروني</label><input id="authEmail" type="email" required autocomplete="email" inputmode="email" placeholder="name@example.com">
     <label for="authPassword">كلمة المرور</label><input id="authPassword" type="password" required minlength="8" autocomplete="new-password" placeholder="8 أحرف على الأقل">
     <button id="authSubmit" class="btn" type="submit" style="margin-top:18px;width:100%">إنشاء حساب</button>
@@ -357,6 +364,14 @@ section{display:none;padding-bottom:88px}section.active{display:block}.feedpost{
     <button id="wishProfileNameSave" class="btn secondary small" type="submit">حفظ اسم العرض</button>
   </form>
   <div id="wishProfileNameStatus" class="auth-feedback" role="status" aria-live="polite"></div>
+  <div class="wish-role-options" id="wishProfileRoleOptions">
+    <h4>نوع حسابك في WISH</h4><p>يمكنك استخدام حساب واحد كمستخدم عادي وصانع محتوى ومسوق. اختر الأدوار التي تريد تفعيلها.</p>
+    <div class="wish-role-choice"><input id="wishProfileCreator" type="checkbox"><span><b>🎬 صانع محتوى</b><small>تصوير ونشر فيديوهات المنتجات.</small></span></div>
+    <div class="wish-role-choice"><input id="wishProfileMarketer" type="checkbox"><span><b>📣 مسوّق</b><small>الترويج للمنتجات وجلب المشترين.</small></span></div>
+    <p class="hintline">المستخدم العادي يبقى مفعّلًا دائمًا. حفظ هذه الاختيارات يحدّث نوع الحساب فقط، ولا يمنح صلاحيات إدارية أو يثبت مبيعات أو عمولات.</p>
+    <button id="wishProfileRolesSave" class="btn secondary small" type="button" onclick="saveWishAccountTypes()">حفظ أنواع الحساب</button>
+    <div id="wishAccountTypesStatus" class="auth-feedback" role="status" aria-live="polite"></div>
+  </div>
   <p class="hintline">يُحفظ الاسم في بيانات حسابك على Supabase. التعليقات القديمة تحتفظ بالاسم الذي حُفظ وقت كتابتها.</p>
   <p class="hintline">✅ مسجّل الدخول. تستطيع نشر فيديو MP4 تجريبي من صفحة «إضافة» بعد الموافقة على النشر العام.</p><button class="wish-recovery-link" type="button" onclick="openWishResetRequest()">🔐 استعادة كلمة مرور حساب آخر</button><button class="btn secondary" type="button" onclick="signOutWish()">تسجيل الخروج</button>
   <details id="wishAccountDeleteDetails" class="wish-account-delete">
@@ -4489,7 +4504,11 @@ async function finishWishPasswordRecovery(){
 }
 
 function authMessage(message,isError=false){const el=document.getElementById('authFeedback');el.textContent=message;el.classList.toggle('error',isError)}
-function setAuthMode(mode){wishAuthMode=mode;const signup=mode==='signup';document.getElementById('nameRow').style.display=signup?'block':'none';document.getElementById('tabSignup').className=signup?'btn small selected':'btn small secondary';document.getElementById('tabSignin').className=!signup?'btn small selected':'btn small secondary';document.getElementById('authSubmit').textContent=signup?'إنشاء حساب':'تسجيل الدخول';document.getElementById('authPassword').autocomplete=signup?'new-password':'current-password';document.getElementById('wishForgotTrigger').hidden=signup;authMessage('')}
+function wishSelectedAccountTypes(prefix){const roles=['user'];if(document.getElementById(prefix+'Creator')?.checked)roles.push('creator');if(document.getElementById(prefix+'Marketer')?.checked)roles.push('marketer');return roles}
+function wishRenderAccountTypes(user){const roles=Array.isArray(user?.user_metadata?.account_types)?user.user_metadata.account_types:[];const creator=roles.includes('creator'),marketer=roles.includes('marketer');for(const id of ['wishProfileCreator','wishSignupCreator']){const el=document.getElementById(id);if(el&&document.activeElement!==el)el.checked=creator}for(const id of ['wishProfileMarketer','wishSignupMarketer']){const el=document.getElementById(id);if(el&&document.activeElement!==el)el.checked=marketer}}
+function wishAccountTypesStatus(message,isError=false){const el=document.getElementById('wishAccountTypesStatus');if(!el)return;el.textContent=message||'';el.classList.toggle('error',Boolean(isError))}
+async function saveWishAccountTypes(){const button=document.getElementById('wishProfileRolesSave');const uid=wishCurrentAuthSession?.user?.id||null;if(!wishAuthClient||!uid||button?.disabled){wishAccountTypesStatus('سجّل الدخول أولًا لتعديل نوع الحساب.',true);return}const roles=wishSelectedAccountTypes('wishProfile');button.disabled=true;wishAccountTypesStatus('⏳ جار حفظ أنواع الحساب...');try{const current=await wishAuthClient.auth.getUser();if(current.error)throw current.error;if(current.data?.user?.id!==uid)throw new Error('تغيّرت جلسة الحساب. سجّل الدخول مجددًا.');const metadata=current.data.user.user_metadata&&typeof current.data.user.user_metadata==='object'?current.data.user.user_metadata:{};const updated=await wishAuthClient.auth.updateUser({data:{...metadata,account_types:roles}});if(updated.error)throw updated.error;if(updated.data?.user?.id!==uid)throw new Error('تعذر تأكيد الحساب الذي حُفظت له الأنواع.');const verified=await wishAuthClient.auth.getUser();if(verified.error)throw verified.error;if(verified.data?.user?.id!==uid)throw new Error('تغيّرت جلسة الحساب قبل تأكيد الحفظ.');const saved=Array.isArray(verified.data.user.user_metadata?.account_types)?verified.data.user.user_metadata.account_types:[];if(!['user','creator','marketer'].every(role=>roles.includes(role)===saved.includes(role)))throw new Error('لم يؤكد النظام حفظ أنواع الحساب المطلوبة.');wishCurrentAuthSession={...wishCurrentAuthSession,user:verified.data.user};wishRenderAccountTypes(verified.data.user);wishAccountTypesStatus('✅ تم حفظ أنواع حسابك بنجاح.');}catch(error){wishAccountTypesStatus('❌ تعذر حفظ أنواع الحساب. '+(error?.message||'حاول مرة أخرى.'),true)}finally{button.disabled=false}}
+function setAuthMode(mode){wishAuthMode=mode;const signup=mode==='signup';document.getElementById('nameRow').style.display=signup?'block':'none';document.getElementById('wishSignupRoleOptions').hidden=!signup;document.getElementById('tabSignup').className=signup?'btn small selected':'btn small secondary';document.getElementById('tabSignin').className=!signup?'btn small selected':'btn small secondary';document.getElementById('authSubmit').textContent=signup?'إنشاء حساب':'تسجيل الدخول';document.getElementById('authPassword').autocomplete=signup?'new-password':'current-password';document.getElementById('wishForgotTrigger').hidden=signup;authMessage('')}
 
 // WISH feedback: no user inbox reading, only admin RPC can list submitted messages.
 let wishFeedbackStars=0;
@@ -4678,6 +4697,7 @@ async function toggleWishInterest(productId,button){
 function renderWishAuth(session){
  wishCurrentAuthSession=session;
  wishProfileNameAuthChanged(session);
+  if(session?.user)wishRenderAccountTypes(session.user);
  wishLocalWishesAuthChanged(session);
  const nextUid=session?.user?.id||null;
  if(nextUid!==wishFeedCurrentUserId){
@@ -4725,7 +4745,7 @@ async function submitWishAuth(){
  try{
    let result;
    if(wishAuthMode==='signup'){
-     result=await wishAuthClient.auth.signUp({email,password,options:{data:{display_name:displayName},emailRedirectTo:window.location.origin+window.location.pathname}});
+     result=await wishAuthClient.auth.signUp({email,password,options:{data:{display_name:displayName,account_types:wishSelectedAccountTypes('wishSignup')},emailRedirectTo:window.location.origin+window.location.pathname}});
    }else{result=await wishAuthClient.auth.signInWithPassword({email,password})}
    if(result.error)throw result.error;
    document.getElementById('authPassword').value='';
